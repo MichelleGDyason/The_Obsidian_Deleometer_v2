@@ -89,6 +89,7 @@ const PERSPECTIVES: Record<string, PerspectiveDefinition> = {
   ontological_analysis: { title: 'Ontological Analysis', description: 'Modes of being, entities, relations, becoming, and existential structure', group: PHILOSOPHY_GROUP_KEY },
   ethical_analysis: { title: 'Ethical Analysis', description: 'Obligation, virtue, care, harm, responsibility, and practical judgment', group: PHILOSOPHY_GROUP_KEY },
   moral_philosophy_analysis: { title: 'Moral Philosophy', description: 'Right action, the good life, virtue, duty, consequence, character, judgment, value conflict, and how one ought to live with others', group: PHILOSOPHY_GROUP_KEY },
+  value_theory_analysis: { title: 'Value Theory', description: 'Value, worth, goodness, preference, valuation, intrinsic and instrumental value, plural and incommensurable goods, and how people judge what matters', group: PHILOSOPHY_GROUP_KEY },
   philosophy_of_mind_perspective: { title: 'Philosophy of Mind', description: 'Consciousness, intention, emotion, agency, selfhood, and mental causation', group: PHILOSOPHY_GROUP_KEY },
   francis_bacon_empiricism: { title: "Francis Bacon's Experimental Method", description: 'Induction, observation, experiment, idols of the mind, practical inquiry, disciplined method, and knowledge built through organized investigation', group: PHILOSOPHY_GROUP_KEY },
   descartes_cogito_subject: { title: "René Descartes' Cogito and Subject", description: 'Doubt, certainty, mind-body distinction, thinking substance, inwardness, rational selfhood, and the cogito as a ground of knowledge', group: PHILOSOPHY_GROUP_KEY },
@@ -378,6 +379,7 @@ const PERSPECTIVE_HEADING_ALIASES: Record<string, string[]> = {
   analytic_moral_philosophy: ['Analytic Moral Philosophy'],
   continental_moral_philosophy: ['Continental Moral Philosophy'],
   moral_philosophy_analysis: ['Moral Philosophy'],
+  value_theory_analysis: ['Value Theory', 'Axiology', 'Theory of Value'],
   feminist_ethics: ['Feminist Ethics'],
   continental_feminist_philosophy: ['Continental Feminist Philosophy', 'Continental Feminist Philosophy Analysis'],
   enactivism_analysis: ['Enactivism'],
@@ -476,6 +478,7 @@ const PERSPECTIVE_CHRONOLOGY: string[] = [
   'ontological_analysis',
   'ethical_analysis',
   'moral_philosophy_analysis',
+  'value_theory_analysis',
   'philosophy_of_mind_perspective',
   'francis_bacon_empiricism',
   'descartes_cogito_subject',
@@ -737,6 +740,7 @@ const PERSPECTIVE_CHRONOLOGY_YEAR: Record<string, number> = {
   ontological_analysis: -450,
   ethical_analysis: -450,
   moral_philosophy_analysis: -450,
+  value_theory_analysis: 1890,
   political_thought: -450,
   democracy_analysis: -450,
   epistemology_analysis: -450,
@@ -1113,6 +1117,7 @@ const DEVELOPMENTAL_GUIDANCE_PERSPECTIVE_KEYS = [
   'vygotsky_sociocultural_theory'
 ];
 const ORGANISATIONAL_TRANSFORMATION_PERSPECTIVE_KEYS = ['organisational_transformation'];
+const VALUE_THEORY_PERSPECTIVE_KEYS = ['value_theory_analysis'];
 
 const GROUP_DEFAULT_METADATA: Record<string, PerspectiveMetadata> = {
   [PHILOSOPHY_GROUP_KEY]: {
@@ -1310,6 +1315,12 @@ const PERSPECTIVE_METADATA: Record<string, PerspectiveMetadata> = {
     orientation: 'Mixed across pre-divide, analytic, and continental traditions',
     chronology: 'Ancient to contemporary',
     lineage: 'Greek ethics -> religious moral reflection -> modern moral theory -> contemporary normative debate'
+  },
+  value_theory_analysis: {
+    tradition: 'Axiology and value theory',
+    orientation: 'Mixed across analytic, continental, pragmatist, and interdisciplinary traditions',
+    chronology: 'Late 19th century to contemporary, with ancient and early modern roots',
+    lineage: 'Ancient accounts of the good -> Hume, Kant, Bentham, and Nietzsche -> Lotze, Brentano, Moore, Scheler, Dewey, and contemporary theories of value'
   },
   francis_bacon_empiricism: {
     tradition: 'Early modern empiricism and scientific method',
@@ -8227,6 +8238,14 @@ ${event.kind === 'goal_due'
       return;
     }
     const selectedPerspectives = this.settings.selectedPerspectives.filter((key) => !!PERSPECTIVES[key]);
+    const preValueTheoryPerspectiveKeys = perspectiveKeys
+      .filter((key) => !VALUE_THEORY_PERSPECTIVE_KEYS.includes(key));
+    const hadEveryPreValueTheoryPerspective = preValueTheoryPerspectiveKeys
+      .every((key) => selectedPerspectives.includes(key));
+    if (hadEveryPreValueTheoryPerspective) {
+      this.settings.selectedPerspectives = perspectiveKeys;
+      return;
+    }
     const hadEveryPreHierarchyPerspective = PRE_HIERARCHY_PERSPECTIVE_KEYS
       .every((key) => selectedPerspectives.includes(key));
     if (hadEveryPreHierarchyPerspective) {

@@ -7,7 +7,7 @@ There's more to life than what psychiatry knows about.
 Active repository:
 [github.com/MichelleGDyason/The_Obsidian_Deleometer_v2](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2)
 
-Current release: [1.0.10](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2/releases/tag/1.0.10)
+Current release: [1.0.11](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2/releases/tag/1.0.11)
 
 ## Safety and Interpretation
 
@@ -145,7 +145,7 @@ The settings screen also shows an approximate cost estimate based on how many an
 8. Consolidate similar goals or milestones when the AI proposes overlapping next steps.
 9. Optionally sync goals and milestones into Full Calendar.
 
-Analyses can be extensive. With all 261 frames enabled, an appended note may produce around 62,500 words, roughly a 300-minute read. Settings provide family shortcuts and one chronological catalogue for choosing individual analyses, so you can tune the output to the time and attention you have. Generated analyses follow historical chronology first. Period and intellectual-family labels provide context but never move a perspective out of its temporal milieu.
+Analyses can be extensive. With all 262 frames enabled, an appended note may produce around 62,750 words, roughly a 301-minute read. Settings provide family shortcuts and one chronological catalogue for choosing individual analyses, so you can tune the output to the time and attention you have. Generated analyses follow historical chronology first. Period and intellectual-family labels provide context but never move a perspective out of its temporal milieu.
 
 The analysis reader level can also be changed in settings. The available levels range from Grade 5 primary through professor-level analysis. This changes how much the AI explains specialist terms and how far it tries to guide the reader beyond their current zone of proximal development. The output language can also be changed in settings for generated analyses, syntheses, goals, chat replies, and journaling prompts. Current language options are English, French, and German.
 
@@ -253,7 +253,7 @@ This project is licensed under the GNU Affero General Public License v3.0. See [
 
 ## Analysis Catalogue
 
-The Deleometer currently includes 261 individual analysis frames across 11 intellectual families. Generated analyses are ordered by chronology, beginning with accumulated Australian Indigenous philosophy and then moving through ancient, classical, modern, and contemporary traditions so the analyses can show a progression in thought. A perspective's family is descriptive metadata rather than a shelf: it remains in its given period. Family syntheses are produced separately after the chronological individual analyses have been explicated.
+The Deleometer currently includes 262 individual analysis frames across 11 intellectual families. Generated analyses are ordered by chronology, beginning with accumulated Australian Indigenous philosophy and then moving through ancient, classical, modern, and contemporary traditions so the analyses can show a progression in thought. A perspective's family is descriptive metadata rather than a shelf: it remains in its given period. Family syntheses are produced separately after the chronological individual analyses have been explicated.
 
 ### Philosophy as First Discipline
 
@@ -269,6 +269,7 @@ The Deleometer currently includes 261 individual analysis frames across 11 intel
 - Ontological Analysis
 - Ethical Analysis
 - Moral Philosophy
+- Value Theory
 - Philosophy of Mind
 - Francis Bacon's Experimental Method
 - René Descartes' Cogito and Subject
