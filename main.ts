@@ -149,7 +149,7 @@ const PERSPECTIVES: Record<string, PerspectiveDefinition> = {
   charles_taylor_sources_self: { title: "Charles Taylor's Sources of the Self", description: 'Moral horizons, strong evaluation, authenticity, recognition, modern identity, and the goods that orient selfhood', group: PHILOSOPHY_GROUP_KEY },
   macintyre_narrative_self: { title: "Alasdair MacIntyre's Narrative Self", description: 'Virtue, tradition, practices, narrative unity, intelligibility, moral agency, and a life understood as an unfolding story', group: PHILOSOPHY_GROUP_KEY },
   edith_cowan_civic_reform: { title: "Edith Cowan's Civic Reform", description: 'Education, welfare reform, parliamentary action, women’s civic leadership, social justice, practical institution-building, and public responsibility anchored in lived community needs', group: PHILOSOPHY_GROUP_KEY },
-  diane_ding_dyason_practical_ethics: { title: `Diane "Ding" Dyason's Practical Ethics`, description: 'Everyday judgment, family memory, direct speech, practical care, survival wisdom, social tact, humour, and ethical discernment worked out through ordinary life rather than abstraction', group: PHILOSOPHY_GROUP_KEY },
+  diane_ding_dyason_practical_ethics: { title: `Diana "Ding" Dyason's History and Philosophy of Science`, description: 'History and philosophy of science and medicine, public health, original-source inquiry, interdisciplinary teaching, evidence in historical context, institutional formation, and questioning how scientific knowledge is made', group: PHILOSOPHY_GROUP_KEY },
   jean_luc_nancy_being_with: { title: "Jean-Luc Nancy's Being-With", description: 'Being singular plural, exposure, community, finitude, co-existence, touch, spacing, and the self as always with others', group: PHILOSOPHY_GROUP_KEY },
   judith_butler_performativity: { title: "Judith Butler's Performativity and Subjectivation", description: 'Performativity, norms, recognizability, gendered subject formation, repetition, vulnerability, and livable life', group: PHILOSOPHY_GROUP_KEY },
   catriona_mackenzie_relational_autonomy: { title: "Catriona Mackenzie's Relational Autonomy", description: 'Autonomy, vulnerability, self-trust, social recognition, agency, relational support, and how conditions enable or block self-direction', group: PHILOSOPHY_GROUP_KEY },
@@ -219,7 +219,7 @@ const PERSPECTIVES: Record<string, PerspectiveDefinition> = {
   poetics_analysis: { title: 'Poetics', description: 'Image, rhythm, metaphor, sound, line, voice, form, compression, resonance, and how language becomes patterned intensity', group: 'narrative_media_frame' },
   art_theory_analysis: { title: 'Art Theory', description: 'Medium, form, spectatorship, representation, aesthetic judgment, interpretation, image politics, craft, and the work of art in culture', group: 'narrative_media_frame' },
   susan_sontag_interpretation: { title: "Susan Sontag on Interpretation", description: 'Against over-interpretation, style, sensuous surface, camp, image culture, illness metaphors, and the ethics of looking and reading', group: 'narrative_media_frame' },
-  tessa_laird_cinemal: { title: "Tessa Laird's Cinemal", description: 'Becoming-animal experimental film, sensory cinema, nonhuman perception, more-than-human voices, ecological collapse, and cinematic animality', group: 'narrative_media_frame' },
+  tessa_laird_cinemal: { title: "Tessa Laird's Cinemal", description: 'The becoming-animal of experimental film through colour-as-animal, speed and repetition, scratch-and-sniff tactility, cries and more-than-human voices, camera perception, animacy, shimmering, ecological unease, and film as an animal-like material event rather than animals as mere metaphor', group: 'narrative_media_frame' },
 
   freudian_psychoanalysis: { title: 'Freudian Psychoanalysis', description: 'Unconscious conflict, repression, dream-work, sexuality, and symptom formation', group: 'psychoanalytic_clinical' },
   jungian_perspective: { title: 'Jungian Analysis', description: 'Archetypes, shadow, and individuation', group: 'psychoanalytic_clinical' },
@@ -349,8 +349,8 @@ const PERSPECTIVES: Record<string, PerspectiveDefinition> = {
   organisational_theories: { title: 'Organisational Theories', description: 'Structures, culture, governance, roles, incentives, coordination, and institutional change', group: 'strategy_method_organisation' },
   organisational_transformation: { title: 'Organisational Transformation', description: 'Change processes, leadership, culture shift, stakeholder alignment, resistance, capability building, implementation, and sustained institutional renewal', group: 'strategy_method_organisation' },
   social_movement_theories: { title: 'Theories Growing a Social Movement', description: 'Collective action, mobilization, framing, resources, leadership, and movement ecology', group: 'strategy_method_organisation' },
-  andre_baier_tins_d_analysis: { title: "André Baier's TINS_D Analysis", description: 'Democracy education, sustainability, socio-technical responsibility, engineering ethics, participatory formation, critical reflection, and collective capability-building for ecological futures', group: 'strategy_method_organisation' },
-  tacktical_methodological_analysis: { title: 'Tacktical Methodological Analysis', description: "Louisa Bufardeci's tactical method, situated procedure, constraints, mapping, and action", group: 'strategy_method_organisation' },
+  andre_baier_tins_d_analysis: { title: "André Baier's TINS_D Analysis", description: 'Reciprocal relations among Technology, Individuals, Nature, Society, and Democracy; critical sustainability education; engineering responsibility; participatory learning; and individual and collective action that democratises socio-technical change', group: 'strategy_method_organisation' },
+  tacktical_methodological_analysis: { title: "Louisa Bufardeci's Tacktical Methodology", description: 'Tacking obliquely to prevailing power, placing relation at the centre of practice, string-figure collaboration, situated unknowing, privilege critique, First Nations and feminist philosophies of relationality, and changing procedure to make more just relations possible', group: 'strategy_method_organisation' },
   study_frameworks: { title: 'Study Frameworks', description: 'Scaffolding, revision cycles, note systems, concept mapping, spaced repetition, synthesis, workload design, and structured ways of learning from complex material', group: 'strategy_method_organisation' },
   transformative_futures: { title: 'Imagining Transformative Futures', description: 'Speculation, prefiguration, scenario imagination, world-building, and emancipatory possibility', group: 'strategy_method_organisation' }
 };
@@ -359,7 +359,7 @@ const PERSPECTIVE_HEADING_ALIASES: Record<string, string[]> = {
   marxian_analysis: ['Marxian Analysis', 'Marx and Engels Historical Materialism', 'Marx and Engels', 'Marx and Engels Perspective'],
   lgbtq_studies_perspective: ['LGBTQ+ Studies'],
   feasibility_analysis: ['Feasability Analysis'],
-  tacktical_methodological_analysis: ['Tactical Methodological Analysis'],
+  tacktical_methodological_analysis: ['Tactical Methodological Analysis', 'Tacktical Methodological Analysis', "Louisa Bufardeci's Tacktical Methodology"],
   confucianism_analysis: ['Confucianism', 'Confusionism'],
   francis_bacon_empiricism: ['Francis Bacon', "Francis Bacon's Experimental Method"],
   metaethics_analysis: ['Metaethics'],
@@ -372,7 +372,7 @@ const PERSPECTIVE_HEADING_ALIASES: Record<string, string[]> = {
   hannah_arendt_action_plurality: ['Arendt', "Hannah Arendt's Action and Plurality", "Hannah Arendt's Political Action"],
   amartya_sen_capability_approach: ['Amartya Sen', "Amartya Sen's Capability Approach"],
   edith_cowan_civic_reform: ['Edith Cowen', "Edith Cowan's Civic Reform"],
-  diane_ding_dyason_practical_ethics: ['Diane Ding Dyason', `Diane "Ding" Dyason`, `Diane "Ding" Dyason's Practical Ethics`],
+  diane_ding_dyason_practical_ethics: ['Diane Ding Dyason', `Diane "Ding" Dyason`, `Diane "Ding" Dyason's Practical Ethics`, 'Diana Ding Dyason', `Diana "Ding" Dyason`, `Diana "Ding" Dyason's History and Philosophy of Science`],
   bernard_williams_personal_identity: ["Barnard Williams' Personal Identity", 'Barnard Williams Personal Identity'],
   pf_strawson_personhood: ["P.F. Strawson's Personhood", "PF Strawson's Personhood"],
   jl_austin_speech_acts: ['J.L. Austin', 'JL Austin', 'J. L. Austin', "J. L. Austin's Speech Act Philosophy", "Austin's Speech Act Theory"],
@@ -1557,10 +1557,10 @@ const PERSPECTIVE_METADATA: Record<string, PerspectiveMetadata> = {
     lineage: 'Women’s political leadership, education reform, and welfare advocacy in public life -> Edith Cowan'
   },
   diane_ding_dyason_practical_ethics: {
-    tradition: 'Everyday practical ethics and lived wisdom',
-    orientation: 'Personal and applied ethical tradition',
-    chronology: '20th and 21st century lived tradition',
-    lineage: 'Family guidance, practical judgment, and intergenerational common sense -> Diane "Ding" Dyason'
+    tradition: 'History and philosophy of science and medicine',
+    orientation: 'Interdisciplinary historical and philosophical inquiry',
+    chronology: '20th-century Australian history and philosophy of science',
+    lineage: 'Physiology, history of medicine, public health, original-source teaching, and institutional HPS -> Diana "Ding" Dyason'
   },
   jean_luc_nancy_being_with: {
     tradition: 'Post-Heideggerian continental philosophy',
@@ -4280,7 +4280,7 @@ export default class DeleometerPlugin extends Plugin {
             `- for music songwriting, interpret the entry as potential song material: voice, rhythm, image, emotional arc, refrain, lyric tension, possible structure, and what a listener could feel.\n` +
             `- for Aesthetics, treat the term as contested rather than fixed. Explain whether the frame is operating through sensation (aisthesis), beauty, art, taste, judgment, or the distribution of the sensible, and why that sense fits this entry.\n` +
             `- for quantum theory and Barad, avoid fake scientific certainty. Use quantum concepts carefully as analytic models for measurement, relation, indeterminacy, apparatus, entanglement, and mattering.\n` +
-            `- for Tessa Laird's Cinemal, read the entry through becoming-animal experimental film, sensory perception, nonhuman movement, colour, sound, voice, and more-than-human ecological imagination.\n` +
+            `- for Tessa Laird's Cinemal, make the frame unmistakable. Ask how the entry could behave like experimental film becoming-animal rather than merely mentioning animals. Work through whichever of these are materially supported: colour-as-animal and iridescence; speed, repetition, pacing, and movement-malady; scratch-and-sniff tactility and the skin/material marks of film; cries, barks, howls, echolocation, polyphony, and territory; camera or mechanical-eye perception; animacy, animation, animism, shimmering, ecological unease, and more-than-human co-authorship. Name at least three Cinemal concepts, tie each to a concrete word, image, rhythm, texture, movement, colour, silence, or sound in the entry, and explain what the lens cannot establish. Do not reduce the frame to generic ecology, animal metaphor, or Deleuzian becoming.\n` +
             `- for cartography and geography, interpret place, scale, orientation, borders, movement, landscape, and omission. Explain how maps and spatial thinking make some relations visible while hiding others.\n` +
             `- for sociology and social research methods, identify social structures, institutions, norms, groups, roles, evidence, ethics, positionality, fieldwork, and what kind of inquiry could test or deepen the interpretation.\n` +
             `- for parental guidance practices, avoid stereotypes. Explain each cultural frame as a situated set of practices and expectations, and compare guidance, care, discipline, autonomy, obligation, kinship, and social belonging materially.\n` +
@@ -4411,7 +4411,7 @@ export default class DeleometerPlugin extends Plugin {
             `- for music songwriting, interpret the entry as potential song material: voice, rhythm, image, emotional arc, refrain, lyric tension, possible structure, and what a listener could feel.\n` +
             `- for Aesthetics, treat the term as contested rather than fixed. Explain whether the frame is operating through sensation (aisthesis), beauty, art, taste, judgment, or the distribution of the sensible, and why that sense fits this entry.\n` +
             `- for quantum theory and Barad, avoid fake scientific certainty. Use quantum concepts carefully as analytic models for measurement, relation, indeterminacy, apparatus, entanglement, and mattering.\n` +
-            `- for Tessa Laird's Cinemal, read the entry through becoming-animal experimental film, sensory perception, nonhuman movement, colour, sound, voice, and more-than-human ecological imagination.\n` +
+            `- for Tessa Laird's Cinemal, make the frame unmistakable. Ask how the entry could behave like experimental film becoming-animal rather than merely mentioning animals. Work through whichever of these are materially supported: colour-as-animal and iridescence; speed, repetition, pacing, and movement-malady; scratch-and-sniff tactility and the skin/material marks of film; cries, barks, howls, echolocation, polyphony, and territory; camera or mechanical-eye perception; animacy, animation, animism, shimmering, ecological unease, and more-than-human co-authorship. Name at least three Cinemal concepts, tie each to a concrete word, image, rhythm, texture, movement, colour, silence, or sound in the entry, and explain what the lens cannot establish. Do not reduce the frame to generic ecology, animal metaphor, or Deleuzian becoming.\n` +
             `- for cartography and geography, interpret place, scale, orientation, borders, movement, landscape, and omission. Explain how maps and spatial thinking make some relations visible while hiding others.\n` +
             `- for sociology and social research methods, identify social structures, institutions, norms, groups, roles, evidence, ethics, positionality, fieldwork, and what kind of inquiry could test or deepen the interpretation.\n` +
             `- for parental guidance practices, avoid stereotypes. Explain each cultural frame as a situated set of practices and expectations, and compare guidance, care, discipline, autonomy, obligation, kinship, and social belonging materially.\n` +

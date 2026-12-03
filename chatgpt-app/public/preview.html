@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Deleometer Widget Preview</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #e8ece7;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      iframe {
+        display: block;
+        width: min(920px, calc(100vw - 32px));
+        height: calc(100vh - 32px);
+        margin: 16px auto;
+        border: 1px solid #c9d1c7;
+        border-radius: 8px;
+        background: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe title="The Deleometer" src="./widget.html"></iframe>
+
+    <script>
+      const frame = document.querySelector("iframe");
+      const sampleMeta = {
+        entryText:
+          "Today I felt pulled between study, family care, and wanting more space for my own thinking.",
+        allLensGroups: [
+          { id: "philosophy_first_discipline", title: "Philosophy as First Discipline" },
+          { id: "narrative_media_frame", title: "Narrative, Media, and Frame Studies", lensCount: 18 },
+          { id: "psychoanalytic_clinical", title: "Psychology, Psychiatry, Psychoanalysis, and Clinical Approaches", lensCount: 16 },
+          { id: "strategy_method_organisation", title: "Strategy, Method, and Organisation", lensCount: 26 },
+        ],
+        totalLensCount: 261,
+      };
+
+      const sampleWorkspace = (groupTitle = "Philosophy as First Discipline") => ({
+        appTitle: "The Deleometer",
+        safetyNotice:
+          "The Deleometer is a reflective journaling tool. It is not a medical device, diagnosis, treatment, therapy substitute, crisis service, or authority on the author's life. Treat outputs as invitations to question, revise, and discuss.",
+        mode: "quick_reflection",
+        modeLabel: "Quick reflection",
+        readerLevel: "undergraduate",
+        readerLevelLabel: "Undergraduate",
+        outputLanguage: "english",
+        outputLanguageLabel: "English",
+        focus: "competing obligations",
+        wordCount: 16,
+        entryExcerpt: sampleMeta.entryText,
+        totalLensCount: 261,
+        selectedLensCount: 1,
+        lenses: [
+          {
+            id: "ethical_analysis",
+            title: groupTitle === "Strategy, Method, and Organisation" ? "SWOT Analysis" : "Ethical Analysis",
+            groupTitle,
+            description:
+              groupTitle === "Strategy, Method, and Organisation"
+                ? "Strengths, weaknesses, opportunities, threats, and decisions that follow from them."
+                : "Responsibility, care, harm, obligation, value conflict, and practical judgement.",
+            questions: [
+              "What does this lens notice first around competing obligations?",
+              "Which details in the entry actually support that reading?",
+              "What would this lens miss, distort, or need to hold more gently?",
+            ],
+          },
+        ],
+        reflectionPrompts: [
+          "Separate observation, interpretation, and possible action.",
+          "Name the strongest reading and one serious alternative reading.",
+          "End with questions the journal author could argue with or revise.",
+        ],
+        goalPrompts: [
+          "Draft one small action for the next 24 hours.",
+          "Name one sign that the goal should be revised rather than pushed harder.",
+        ],
+      });
+
+      const postToolResult = () => {
+        frame.contentWindow.postMessage(
+          {
+            jsonrpc: "2.0",
+            method: "ui/notifications/tool-result",
+            params: {
+              structuredContent: sampleWorkspace(),
+              _meta: sampleMeta,
+            },
+          },
+          "*"
+        );
+      };
+
+      window.addEventListener("message", (event) => {
+        if (event.source !== frame.contentWindow) return;
+        const message = event.data;
+        if (!message || message.jsonrpc !== "2.0") return;
+
+        if (message.id && message.method === "ui/initialize") {
+          frame.contentWindow.postMessage(
+            { jsonrpc: "2.0", id: message.id, result: {} },
+            "*"
+          );
+        }
+
+        if (message.id && message.method === "tools/call") {
+          const groupId = message.params?.arguments?.lensGroup;
+          const selected =
+            sampleMeta.allLensGroups.find((group) => group.id === groupId)?.title ??
+            "Philosophy as First Discipline";
+          frame.contentWindow.postMessage(
+            {
+              jsonrpc: "2.0",
+              id: message.id,
+              result: {
+                structuredContent: sampleWorkspace(selected),
+                _meta: sampleMeta,
+              },
+            },
+            "*"
+          );
+        }
+      });
+
+      frame.addEventListener("load", postToolResult);
+    </script>
+  </body>
+</html>

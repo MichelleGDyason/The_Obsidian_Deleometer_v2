@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Deleometer</title>
+    <style>
+      :root {
+        color: #151718;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        font-size: 15px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #f6f7f4;
+      }
+
+      button,
+      select {
+        font: inherit;
+      }
+
+      button {
+        min-height: 40px;
+        border: 1px solid #1f3a3d;
+        border-radius: 8px;
+        padding: 9px 12px;
+        background: #1f3a3d;
+        color: #ffffff;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      button.secondary {
+        border-color: #c9d1c7;
+        background: #ffffff;
+        color: #1f3a3d;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+
+      select {
+        width: 100%;
+        min-height: 40px;
+        border: 1px solid #c9d1c7;
+        border-radius: 8px;
+        padding: 8px 10px;
+        background: #ffffff;
+        color: #151718;
+      }
+
+      main {
+        width: 100%;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 18px;
+      }
+
+      .workspace {
+        display: grid;
+        gap: 14px;
+      }
+
+      .header {
+        display: grid;
+        gap: 10px;
+        border-bottom: 1px solid #d9ded6;
+        padding-bottom: 14px;
+      }
+
+      .title-row,
+      .actions,
+      .switcher {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .title-row {
+        justify-content: space-between;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        color: #1f3a3d;
+        font-size: 1.55rem;
+        line-height: 1.2;
+      }
+
+      h2 {
+        color: #1f3a3d;
+        font-size: 1rem;
+        line-height: 1.25;
+      }
+
+      h3 {
+        font-size: 0.96rem;
+        line-height: 1.25;
+      }
+
+      p,
+      li {
+        line-height: 1.48;
+      }
+
+      ul,
+      ol {
+        margin: 0;
+        padding-left: 20px;
+      }
+
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .pill {
+        border: 1px solid #c9d1c7;
+        border-radius: 999px;
+        padding: 5px 9px;
+        background: #ffffff;
+        color: #4c5550;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      .notice {
+        border-left: 4px solid #a85733;
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: #fff6f0;
+        color: #4b2b1d;
+      }
+
+      .panel {
+        display: grid;
+        gap: 10px;
+        border: 1px solid #d9ded6;
+        border-radius: 8px;
+        padding: 12px;
+        background: #ffffff;
+      }
+
+      .lens-grid {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      }
+
+      .lens {
+        display: grid;
+        gap: 8px;
+        min-height: 170px;
+        border: 1px solid #d9ded6;
+        border-radius: 8px;
+        padding: 12px;
+        background: #fbfcfa;
+      }
+
+      .group {
+        color: #6b4130;
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .protocol {
+        border-top: 1px solid #e2e6df;
+        padding-top: 8px;
+      }
+
+      .protocol summary {
+        cursor: pointer;
+        color: #5b382b;
+        font-weight: 750;
+      }
+
+      .protocol h4 {
+        margin-top: 10px;
+        font-size: 0.85rem;
+      }
+
+      .basis {
+        color: #67706b;
+        font-size: 0.78rem;
+      }
+
+      .excerpt {
+        color: #3c4440;
+      }
+
+      .empty {
+        border: 1px dashed #b9c3b7;
+        border-radius: 8px;
+        padding: 16px;
+        background: #ffffff;
+        color: #4c5550;
+      }
+
+      .switcher select {
+        flex: 1 1 260px;
+      }
+
+      .switcher button {
+        flex: 0 0 auto;
+      }
+
+      @media (max-width: 560px) {
+        main {
+          padding: 12px;
+        }
+
+        .actions button,
+        .switcher button {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="workspace" id="workspace">
+        <div class="empty">The Deleometer</div>
+      </section>
+    </main>
+
+    <script type="module">
+      const workspaceEl = document.querySelector("#workspace");
+      const initialToolInput = window.openai?.toolInput ?? {};
+      let toolOutput = window.openai?.toolOutput ?? null;
+      let toolMeta = window.openai?.toolResponseMetadata ?? {};
+      let rpcId = 0;
+      const pendingRequests = new Map();
+      const embedded = window.parent && window.parent !== window;
+
+      const fallbackGroups = [
+        { id: "philosophy_first_discipline", title: "Philosophy as First Discipline" },
+        { id: "narrative_media_frame", title: "Narrative, Media, and Frame Studies" },
+        { id: "psychoanalytic_clinical", title: "Psychology, Psychiatry, Psychoanalysis, and Clinical Approaches" },
+        { id: "strategy_method_organisation", title: "Strategy, Method, and Organisation" },
+      ];
+
+      const escapeHtml = (value) =>
+        String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+
+      const listItems = (items) =>
+        items?.length
+          ? `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+          : "";
+
+      const rpcNotify = (method, params) => {
+        if (!embedded) return;
+        window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+      };
+
+      const rpcRequest = (method, params) =>
+        new Promise((resolve, reject) => {
+          if (!embedded) {
+            reject(new Error("Not running inside a ChatGPT app host."));
+            return;
+          }
+
+          const id = ++rpcId;
+          pendingRequests.set(id, { resolve, reject });
+          window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+        });
+
+      const sendFollowUp = (text) => {
+        if (window.openai?.sendFollowUpMessage) {
+          window.openai.sendFollowUpMessage({ prompt: text, scrollToBottom: true });
+          return;
+        }
+
+        rpcNotify("ui/message", {
+          role: "user",
+          content: [{ type: "text", text }],
+        });
+      };
+
+      const renderEmpty = () => {
+        workspaceEl.innerHTML = `
+          <div class="empty">
+            <h1>The Deleometer</h1>
+            <p>Share a journal entry in chat and ask for Deleometer reflection.</p>
+          </div>
+        `;
+      };
+
+      const render = () => {
+        if (!toolOutput) {
+          renderEmpty();
+          return;
+        }
+
+        const groups = toolMeta?.allLensGroups ?? fallbackGroups;
+        const lenses = toolOutput.lenses ?? [];
+        const prompts = toolOutput.reflectionPrompts ?? [];
+        const goalPrompts = toolOutput.goalPrompts ?? [];
+        const selectedMode = toolOutput.mode ?? "multi_lens_analysis";
+        const selectedLensCount = Number(toolOutput.selectedLensCount ?? lenses.length);
+        const totalLensCount = Number(
+          toolOutput.totalLensCount ?? toolMeta?.totalLensCount ?? selectedLensCount
+        );
+
+        workspaceEl.innerHTML = `
+          <header class="header">
+            <div class="title-row">
+              <h1>${escapeHtml(toolOutput.appTitle ?? "The Deleometer")}</h1>
+              <div class="pills">
+                <span class="pill">${escapeHtml(toolOutput.modeLabel ?? "Reflection")}</span>
+                <span class="pill">${escapeHtml(toolOutput.readerLevelLabel ?? "Reader")}</span>
+                <span class="pill">${escapeHtml(toolOutput.outputLanguageLabel ?? "Language")}</span>
+              </div>
+            </div>
+            <p class="notice">${escapeHtml(toolOutput.safetyNotice ?? "")}</p>
+            <div class="pills">
+              <span class="pill">${Number(toolOutput.wordCount ?? 0)} words</span>
+              <span class="pill">${selectedLensCount} / ${totalLensCount} lenses</span>
+              ${
+                toolOutput.focus
+                  ? `<span class="pill">Focus: ${escapeHtml(toolOutput.focus)}</span>`
+                  : ""
+              }
+            </div>
+          </header>
+
+          <section class="panel">
+            <h2>Entry Excerpt</h2>
+            <p class="excerpt">${escapeHtml(toolOutput.entryExcerpt ?? "")}</p>
+          </section>
+
+          <section class="panel">
+            <h2>Lenses</h2>
+            <div class="lens-grid">
+              ${lenses
+                .map(
+                  (lens) => {
+                    const guidance = lens.analysisGuidance;
+                    return `
+                    <article class="lens">
+                      <p class="group">${escapeHtml(lens.groupTitle)}</p>
+                      <h3>${escapeHtml(lens.title)}</h3>
+                      <p>${escapeHtml(lens.description)}</p>
+                      ${listItems(lens.questions)}
+                      ${
+                        guidance
+                          ? `<details class="protocol">
+                              <summary>How this lens should analyse</summary>
+                              <p class="basis">Protocol basis: ${escapeHtml(
+                                guidance.basis.replaceAll("_", " ")
+                              )}</p>
+                              <p>${escapeHtml(guidance.method)}</p>
+                              <h4>Evidence to notice</h4>
+                              ${listItems(guidance.evidenceToNotice)}
+                              <h4>Required moves</h4>
+                              ${listItems(guidance.requiredMoves)}
+                              <h4>Guardrails</h4>
+                              ${listItems(guidance.guardrails)}
+                              ${
+                                guidance.sourceNote
+                                  ? `<p class="basis">${escapeHtml(guidance.sourceNote)}</p>`
+                                  : ""
+                              }
+                            </details>`
+                          : ""
+                      }
+                    </article>
+                  `;
+                  }
+                )
+                .join("")}
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Grounding Prompts</h2>
+            ${listItems(prompts)}
+          </section>
+
+          ${
+            goalPrompts.length
+              ? `<section class="panel"><h2>Goal Prompts</h2>${listItems(goalPrompts)}</section>`
+              : ""
+          }
+
+          <section class="panel">
+            <h2>Lens Shift</h2>
+            <div class="switcher">
+              <select id="lens-group">
+                ${groups
+                  .map(
+                    (group) =>
+                      `<option value="${escapeHtml(group.id)}">${escapeHtml(group.title)}${
+                        group.lensCount ? ` (${Number(group.lensCount)})` : ""
+                      }</option>`
+                  )
+                  .join("")}
+              </select>
+              <button id="shift-lens" type="button">Shift Lens</button>
+            </div>
+          </section>
+
+          <div class="actions">
+            <button id="ask-synthesis" type="button">Write Synthesis</button>
+            <button id="ask-goals" class="secondary" type="button">Draft Goals</button>
+          </div>
+        `;
+
+        document.querySelector("#ask-synthesis")?.addEventListener("click", () => {
+          const titles = lenses.map((lens) => lens.title).join(", ");
+          sendFollowUp(
+            `Write a Deleometer synthesis for this journal entry using these lenses: ${titles}. Follow each returned analysis protocol, make the lenses recognisably distinct, ground claims in concrete entry details, and name important limits. Keep it provisional and open to challenge.`
+          );
+        });
+
+        document.querySelector("#ask-goals")?.addEventListener("click", () => {
+          sendFollowUp(
+            "Draft Deleometer goals from this reflection. Keep them concrete, reversible, and under the author's control."
+          );
+        });
+
+        document.querySelector("#shift-lens")?.addEventListener("click", async () => {
+          // ChatGPT already has the original tool arguments. Read the journal entry
+          // from the host instead of duplicating it in the tool result metadata.
+          const entry = initialToolInput?.entry ?? toolMeta?.entryText;
+          const lensGroup = document.querySelector("#lens-group")?.value;
+          if (!entry || !lensGroup) {
+            sendFollowUp(`Reframe the reflection through ${lensGroup}.`);
+            return;
+          }
+
+          const button = document.querySelector("#shift-lens");
+          button.disabled = true;
+          try {
+            const response = await rpcRequest("tools/call", {
+              name: "create_reflection_workspace",
+              arguments: {
+                entry,
+                focus: toolOutput.focus || undefined,
+                mode: selectedMode,
+                lensGroup,
+                readerLevel: toolOutput.readerLevel,
+                outputLanguage: toolOutput.outputLanguage,
+                includeGoalPrompts: Boolean(goalPrompts.length),
+              },
+            });
+
+            toolOutput = response?.structuredContent ?? toolOutput;
+            toolMeta = response?._meta ?? toolMeta;
+            render();
+          } finally {
+            button.disabled = false;
+          }
+        });
+      };
+
+      window.addEventListener(
+        "message",
+        (event) => {
+          if (event.source !== window.parent) return;
+
+          const message = event.data;
+          if (!message || message.jsonrpc !== "2.0") return;
+
+          if (typeof message.id === "number") {
+            const pending = pendingRequests.get(message.id);
+            if (!pending) return;
+
+            pendingRequests.delete(message.id);
+            if (message.error) {
+              pending.reject(message.error);
+              return;
+            }
+
+            pending.resolve(message.result);
+            return;
+          }
+
+          if (message.method === "ui/notifications/tool-result") {
+            toolOutput = message.params?.structuredContent ?? toolOutput;
+            toolMeta = message.params?._meta ?? toolMeta;
+            render();
+          }
+        },
+        { passive: true }
+      );
+
+      const initializeBridge = async () => {
+        if (!embedded) return;
+
+        try {
+          await rpcRequest("ui/initialize", {
+            appInfo: { name: "the-deleometer-widget", version: "0.1.0" },
+            appCapabilities: {},
+            protocolVersion: "2026-01-26",
+          });
+          rpcNotify("ui/notifications/initialized", {});
+        } catch {
+          // The static preview can render without a host handshake.
+        }
+      };
+
+      initializeBridge();
+      render();
+    </script>
+  </body>
+</html>
