@@ -3577,6 +3577,52 @@ export default class DeleometerPlugin extends Plugin {
       if (completedReadings.length > 0) furtherReadings[key] = completedReadings;
     }
 
+    // A model can obey the analysis request while omitting, reshaping, or
+    // contaminating a bibliography. Retry only the lenses still below the
+    // three-reading minimum, in smaller batches that are easier to complete.
+    const incompleteReadings = perspectives.filter(
+      ({ key }) => results[key] && (furtherReadings[key]?.length || 0) < 3
+    );
+    const readingRecoveryChunks = this.chunkArray(incompleteReadings, 3);
+    for (let chunkIndex = 0; chunkIndex < readingRecoveryChunks.length; chunkIndex += 1) {
+      const chunk = readingRecoveryChunks[chunkIndex];
+      if (chunk.length === 0) continue;
+      try {
+        await onProgress?.(`Recovering incomplete further readings, batch ${chunkIndex + 1}/${readingRecoveryChunks.length}...`);
+        const recovered = await this.getPerspectiveFurtherReadingsBatch(
+          analysisContent,
+          chunk,
+          results,
+          personalityContext,
+          authorMemoryContext,
+          readerContext
+        );
+        for (const { key } of chunk) {
+          const merged = this.completePerspectiveFurtherReadings(
+            key,
+            [...(furtherReadings[key] || []), ...(recovered[key] || [])],
+            perspectives
+          );
+          if (merged.length > 0) furtherReadings[key] = merged;
+        }
+      } catch (error) {
+        const warning = `Further reading recovery batch ${chunkIndex + 1} could not be generated: ${this.getErrorMessage(error)}`;
+        analysisWarnings.push(warning);
+        this.logError(`Further reading recovery batch ${chunkIndex + 1} could not be generated`, error);
+      }
+    }
+
+    for (const { key, perspective } of perspectives) {
+      if (!results[key]) continue;
+      const completed = this.completePerspectiveFurtherReadings(key, furtherReadings[key] || [], perspectives);
+      if (completed.length > 0) furtherReadings[key] = completed;
+      if (completed.length < 3) {
+        analysisWarnings.push(
+          `${perspective.title} returned ${completed.length} verified further reading${completed.length === 1 ? '' : 's'} after recovery; omitted or cross-contaminated suggestions were not displayed.`
+        );
+      }
+    }
+
     if (results.druidic_interpretation) {
       results.druidic_interpretation = this.ensureDruidicBardicCoda(results.druidic_interpretation, analysisContent);
     }
@@ -4041,6 +4087,55 @@ export default class DeleometerPlugin extends Plugin {
     );
   }
 
+  getFurtherReadingStrings(value: unknown): string[] {
+    if (typeof value === 'string') {
+      return value
+        .split(/\r?\n/)
+        .map((item) => item.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+        .filter(Boolean)
+        .slice(0, 5);
+    }
+    if (Array.isArray(value)) {
+      return value
+        .map((item) => {
+          if (typeof item === 'string') return item.trim();
+          if (!item || typeof item !== 'object') return '';
+          const reading = item as Record<string, unknown>;
+          const author = typeof reading.author === 'string' ? reading.author.trim() : '';
+          const work = typeof reading.work === 'string'
+            ? reading.work.trim()
+            : (typeof reading.title === 'string' ? reading.title.trim() : '');
+          const reason = typeof reading.reason === 'string'
+            ? reading.reason.trim()
+            : (typeof reading.why === 'string'
+              ? reading.why.trim()
+              : (typeof reading.relevance === 'string' ? reading.relevance.trim() : ''));
+          if (!author || !work) return '';
+          return `${author}, ${work}${reason ? ` — ${reason}` : ''}`;
+        })
+        .filter(Boolean)
+        .slice(0, 5);
+    }
+    if (value && typeof value === 'object') {
+      const readingObject = value as Record<string, unknown>;
+      for (const key of ['further_readings', 'furtherReadings', 'readings', 'recommendations', 'items']) {
+        const readings = this.getFurtherReadingStrings(readingObject[key]);
+        if (readings.length > 0) return readings;
+      }
+    }
+    return [];
+  }
+
+  getFurtherReadingRecord(parsed: Record<string, unknown>): Record<string, unknown> {
+    for (const key of ['further_readings', 'furtherReadings', 'readings', 'recommendations']) {
+      const value = parsed[key];
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        return value as Record<string, unknown>;
+      }
+    }
+    return {};
+  }
+
   getPerspectiveReadingMarkers(key: string): string[] {
     const markers: Record<string, string[]> = {
       hermeneutics_perspective: ['hermeneutics', 'hermeneutic', 'schleiermacher', 'dilthey', 'heidegger', 'gadamer', 'ricoeur', 'interpretation', 'understanding'],
@@ -4318,19 +4413,13 @@ export default class DeleometerPlugin extends Plugin {
       }
     }
 
-    const parsedFurtherReadings = parsed.further_readings && typeof parsed.further_readings === 'object'
-      ? parsed.further_readings as Record<string, unknown>
-      : {};
+    const parsedFurtherReadings = this.getFurtherReadingRecord(parsed);
     const furtherReadings: Record<string, string[]> = {};
 
     for (const { key } of perspectives) {
-      const value = parsedFurtherReadings[key];
-      if (Array.isArray(value)) {
-        const readings = value
-          .filter((item): item is string => typeof item === 'string')
-          .map((item) => item.trim())
-          .filter(Boolean)
-          .slice(0, 5);
+      const value = parsedFurtherReadings[key] ?? parsed[`${key}_further_readings`];
+      const readings = this.getFurtherReadingStrings(value);
+      if (readings.length > 0) {
         furtherReadings[key] = this.sanitizePerspectiveFurtherReadings(key, readings, perspectives);
       }
     }
@@ -4447,19 +4536,13 @@ export default class DeleometerPlugin extends Plugin {
       }
     }
 
-    const parsedFurtherReadings = parsed.further_readings && typeof parsed.further_readings === 'object'
-      ? parsed.further_readings as Record<string, unknown>
-      : {};
+    const parsedFurtherReadings = this.getFurtherReadingRecord(parsed);
     const furtherReadings: Record<string, string[]> = {};
 
     for (const { key } of perspectives) {
-      const value = parsedFurtherReadings[key];
-      if (Array.isArray(value)) {
-        const readings = value
-          .filter((item): item is string => typeof item === 'string')
-          .map((item) => item.trim())
-          .filter(Boolean)
-          .slice(0, 5);
+      const value = parsedFurtherReadings[key] ?? parsed[`${key}_further_readings`];
+      const readings = this.getFurtherReadingStrings(value);
+      if (readings.length > 0) {
         furtherReadings[key] = this.sanitizePerspectiveFurtherReadings(key, readings, perspectives);
       }
     }
@@ -4566,11 +4649,9 @@ export default class DeleometerPlugin extends Plugin {
     const resolvedAnalysis = key === 'druidic_interpretation' && fallbackAnalysis
       ? this.ensureDruidicBardicCoda(fallbackAnalysis, content)
       : fallbackAnalysis;
-    const furtherReadings = Array.isArray(parsed.further_readings)
-      ? this.normalizeGeneratedEnglishUsageArray(
-          parsed.further_readings.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean).slice(0, 5)
-        )
-      : [];
+    const furtherReadings = this.normalizeGeneratedEnglishUsageArray(
+      this.getFurtherReadingStrings(parsed.further_readings ?? parsed.furtherReadings ?? parsed.readings)
+    );
     return { analysis: resolvedAnalysis, furtherReadings };
   }
 
@@ -4617,19 +4698,13 @@ export default class DeleometerPlugin extends Plugin {
 
     const parsed = this.parseJsonObjectOrNull(rawContent);
     if (!parsed) return {};
-    const parsedFurtherReadings = parsed.further_readings && typeof parsed.further_readings === 'object'
-      ? parsed.further_readings as Record<string, unknown>
-      : {};
+    const parsedFurtherReadings = this.getFurtherReadingRecord(parsed);
     const furtherReadings: Record<string, string[]> = {};
 
     for (const { key } of perspectives) {
-      const value = parsedFurtherReadings[key];
-      if (Array.isArray(value)) {
-        const readings = value
-          .filter((item): item is string => typeof item === 'string')
-          .map((item) => item.trim())
-          .filter(Boolean)
-          .slice(0, 5);
+      const value = parsedFurtherReadings[key] ?? parsed[`${key}_further_readings`];
+      const readings = this.getFurtherReadingStrings(value);
+      if (readings.length > 0) {
         furtherReadings[key] = this.sanitizePerspectiveFurtherReadings(key, readings, perspectives);
       }
     }

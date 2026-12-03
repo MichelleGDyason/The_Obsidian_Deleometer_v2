@@ -3454,6 +3454,50 @@ ${this.settings.authorMemorySummary.trim()}`);
       const completedReadings = this.completePerspectiveFurtherReadings(key, furtherReadings[key] || [], perspectives);
       if (completedReadings.length > 0) furtherReadings[key] = completedReadings;
     }
+    const incompleteReadings = perspectives.filter(
+      ({ key }) => {
+        var _a2;
+        return results[key] && (((_a2 = furtherReadings[key]) == null ? void 0 : _a2.length) || 0) < 3;
+      }
+    );
+    const readingRecoveryChunks = this.chunkArray(incompleteReadings, 3);
+    for (let chunkIndex = 0; chunkIndex < readingRecoveryChunks.length; chunkIndex += 1) {
+      const chunk = readingRecoveryChunks[chunkIndex];
+      if (chunk.length === 0) continue;
+      try {
+        await (onProgress == null ? void 0 : onProgress(`Recovering incomplete further readings, batch ${chunkIndex + 1}/${readingRecoveryChunks.length}...`));
+        const recovered = await this.getPerspectiveFurtherReadingsBatch(
+          analysisContent,
+          chunk,
+          results,
+          personalityContext,
+          authorMemoryContext,
+          readerContext
+        );
+        for (const { key } of chunk) {
+          const merged = this.completePerspectiveFurtherReadings(
+            key,
+            [...furtherReadings[key] || [], ...recovered[key] || []],
+            perspectives
+          );
+          if (merged.length > 0) furtherReadings[key] = merged;
+        }
+      } catch (error) {
+        const warning = `Further reading recovery batch ${chunkIndex + 1} could not be generated: ${this.getErrorMessage(error)}`;
+        analysisWarnings.push(warning);
+        this.logError(`Further reading recovery batch ${chunkIndex + 1} could not be generated`, error);
+      }
+    }
+    for (const { key, perspective } of perspectives) {
+      if (!results[key]) continue;
+      const completed = this.completePerspectiveFurtherReadings(key, furtherReadings[key] || [], perspectives);
+      if (completed.length > 0) furtherReadings[key] = completed;
+      if (completed.length < 3) {
+        analysisWarnings.push(
+          `${perspective.title} returned ${completed.length} verified further reading${completed.length === 1 ? "" : "s"} after recovery; omitted or cross-contaminated suggestions were not displayed.`
+        );
+      }
+    }
     if (results.druidic_interpretation) {
       results.druidic_interpretation = this.ensureDruidicBardicCoda(results.druidic_interpretation, analysisContent);
     }
@@ -3831,6 +3875,40 @@ ${content}`
       Object.entries(values).map(([key, entries]) => [key, this.normalizeGeneratedEnglishUsageArray(entries)])
     );
   }
+  getFurtherReadingStrings(value) {
+    if (typeof value === "string") {
+      return value.split(/\r?\n/).map((item) => item.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim()).filter(Boolean).slice(0, 5);
+    }
+    if (Array.isArray(value)) {
+      return value.map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (!item || typeof item !== "object") return "";
+        const reading = item;
+        const author = typeof reading.author === "string" ? reading.author.trim() : "";
+        const work = typeof reading.work === "string" ? reading.work.trim() : typeof reading.title === "string" ? reading.title.trim() : "";
+        const reason = typeof reading.reason === "string" ? reading.reason.trim() : typeof reading.why === "string" ? reading.why.trim() : typeof reading.relevance === "string" ? reading.relevance.trim() : "";
+        if (!author || !work) return "";
+        return `${author}, ${work}${reason ? ` \u2014 ${reason}` : ""}`;
+      }).filter(Boolean).slice(0, 5);
+    }
+    if (value && typeof value === "object") {
+      const readingObject = value;
+      for (const key of ["further_readings", "furtherReadings", "readings", "recommendations", "items"]) {
+        const readings = this.getFurtherReadingStrings(readingObject[key]);
+        if (readings.length > 0) return readings;
+      }
+    }
+    return [];
+  }
+  getFurtherReadingRecord(parsed) {
+    for (const key of ["further_readings", "furtherReadings", "readings", "recommendations"]) {
+      const value = parsed[key];
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        return value;
+      }
+    }
+    return {};
+  }
   getPerspectiveReadingMarkers(key) {
     const markers = {
       hermeneutics_perspective: ["hermeneutics", "hermeneutic", "schleiermacher", "dilthey", "heidegger", "gadamer", "ricoeur", "interpretation", "understanding"],
@@ -3968,6 +4046,7 @@ ${coda}`;
     ].join("\n");
   }
   async getGroupPerspectiveAnalysis(content, groupKey, perspectives, personalityContext, authorMemoryContext, readerContext) {
+    var _a;
     if (!this.hasAIProviderConfigured()) throw new Error(this.getAIProviderSetupNotice());
     const group = PERSPECTIVE_GROUPS[groupKey];
     const perspectiveList = perspectives.map(({ key, perspective }) => `- ${buildPerspectivePromptDescriptor(key, perspective)}`).join("\n");
@@ -4065,12 +4144,12 @@ ${content}`
         results[key] = key === "druidic_interpretation" ? this.ensureDruidicBardicCoda(value, content) : value;
       }
     }
-    const parsedFurtherReadings = parsed.further_readings && typeof parsed.further_readings === "object" ? parsed.further_readings : {};
+    const parsedFurtherReadings = this.getFurtherReadingRecord(parsed);
     const furtherReadings = {};
     for (const { key } of perspectives) {
-      const value = parsedFurtherReadings[key];
-      if (Array.isArray(value)) {
-        const readings = value.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean).slice(0, 5);
+      const value = (_a = parsedFurtherReadings[key]) != null ? _a : parsed[`${key}_further_readings`];
+      const readings = this.getFurtherReadingStrings(value);
+      if (readings.length > 0) {
         furtherReadings[key] = this.sanitizePerspectiveFurtherReadings(key, readings, perspectives);
       }
     }
@@ -4082,6 +4161,7 @@ ${content}`
     };
   }
   async getChronologicalPerspectiveAnalysis(content, perspectives, personalityContext, authorMemoryContext, readerContext) {
+    var _a;
     if (!this.hasAIProviderConfigured()) throw new Error(this.getAIProviderSetupNotice());
     const perspectiveList = perspectives.map(({ key, perspective }) => `- ${buildPerspectivePromptDescriptor(key, perspective)}`).join("\n");
     const rawContent = await this.createAIChatCompletion({
@@ -4175,12 +4255,12 @@ ${content}`
         results[key] = key === "druidic_interpretation" ? this.ensureDruidicBardicCoda(value, content) : value;
       }
     }
-    const parsedFurtherReadings = parsed.further_readings && typeof parsed.further_readings === "object" ? parsed.further_readings : {};
+    const parsedFurtherReadings = this.getFurtherReadingRecord(parsed);
     const furtherReadings = {};
     for (const { key } of perspectives) {
-      const value = parsedFurtherReadings[key];
-      if (Array.isArray(value)) {
-        const readings = value.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean).slice(0, 5);
+      const value = (_a = parsedFurtherReadings[key]) != null ? _a : parsed[`${key}_further_readings`];
+      const readings = this.getFurtherReadingStrings(value);
+      if (readings.length > 0) {
         furtherReadings[key] = this.sanitizePerspectiveFurtherReadings(key, readings, perspectives);
       }
     }
@@ -4232,6 +4312,7 @@ ${content.slice(0, 6e3)}`
     return this.normalizeGeneratedEnglishUsage(rawContent.trim());
   }
   async getSingleGeneratedPerspectiveAnalysis(content, key, perspective, personalityContext, authorMemoryContext, readerContext) {
+    var _a, _b;
     if (!this.hasAIProviderConfigured()) throw new Error(this.getAIProviderSetupNotice());
     const rawContent = await this.createAIChatCompletion({
       response_format: { type: "json_object" },
@@ -4288,12 +4369,13 @@ ${content}`
     const rawFallback = this.stripResponseFences(rawContent).trim();
     const fallbackAnalysis = analysis || (rawFallback.startsWith("{") ? "" : this.normalizeGeneratedEnglishUsage(rawFallback));
     const resolvedAnalysis = key === "druidic_interpretation" && fallbackAnalysis ? this.ensureDruidicBardicCoda(fallbackAnalysis, content) : fallbackAnalysis;
-    const furtherReadings = Array.isArray(parsed.further_readings) ? this.normalizeGeneratedEnglishUsageArray(
-      parsed.further_readings.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean).slice(0, 5)
-    ) : [];
+    const furtherReadings = this.normalizeGeneratedEnglishUsageArray(
+      this.getFurtherReadingStrings((_b = (_a = parsed.further_readings) != null ? _a : parsed.furtherReadings) != null ? _b : parsed.readings)
+    );
     return { analysis: resolvedAnalysis, furtherReadings };
   }
   async getPerspectiveFurtherReadingsBatch(content, perspectives, perspectiveAnalyses, personalityContext, authorMemoryContext, readerContext) {
+    var _a;
     if (!this.hasAIProviderConfigured()) throw new Error(this.getAIProviderSetupNotice());
     const perspectiveList = perspectives.map(({ key, perspective }) => {
       const analysisExcerpt = (perspectiveAnalyses[key] || "").slice(0, 800);
@@ -4337,12 +4419,12 @@ ${content}`
     if (!rawContent) return {};
     const parsed = this.parseJsonObjectOrNull(rawContent);
     if (!parsed) return {};
-    const parsedFurtherReadings = parsed.further_readings && typeof parsed.further_readings === "object" ? parsed.further_readings : {};
+    const parsedFurtherReadings = this.getFurtherReadingRecord(parsed);
     const furtherReadings = {};
     for (const { key } of perspectives) {
-      const value = parsedFurtherReadings[key];
-      if (Array.isArray(value)) {
-        const readings = value.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean).slice(0, 5);
+      const value = (_a = parsedFurtherReadings[key]) != null ? _a : parsed[`${key}_further_readings`];
+      const readings = this.getFurtherReadingStrings(value);
+      if (readings.length > 0) {
         furtherReadings[key] = this.sanitizePerspectiveFurtherReadings(key, readings, perspectives);
       }
     }

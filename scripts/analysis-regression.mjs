@@ -308,6 +308,30 @@ assert.ok(hermeneuticsReadings.length >= 3, 'Hermeneutics should receive a compl
 assert.ok(!hermeneuticsReadings.some((reading) => /Emerson/i.test(reading)), 'Hermeneutics readings should reject Emerson contamination');
 assert.ok(hermeneuticsReadings.some((reading) => /Gadamer/i.test(reading)), 'Hermeneutics readings should retain relevant suggestions');
 
+assert.deepEqual(
+  plugin.getFurtherReadingStrings([
+    { author: 'Tessa Laird', title: 'Cinemal', why: 'Develops colour, tactility, animal sound, and experimental film.' },
+    { author: 'Gilles Deleuze', work: 'Cinema 1', relevance: 'Provides a contrasting account of movement and the cinematic image.' }
+  ]),
+  [
+    'Tessa Laird, Cinemal — Develops colour, tactility, animal sound, and experimental film.',
+    'Gilles Deleuze, Cinema 1 — Provides a contrasting account of movement and the cinematic image.'
+  ],
+  'further-reading parsing should recover structured author/work objects rather than silently dropping them'
+);
+assert.deepEqual(
+  plugin.getFurtherReadingStrings('- First Author, First Work — useful context\n- Second Author, Second Work — another context'),
+  ['First Author, First Work — useful context', 'Second Author, Second Work — another context'],
+  'further-reading parsing should recover newline-delimited reading lists'
+);
+assert.deepEqual(
+  plugin.getFurtherReadingRecord({
+    furtherReadings: { tessa_laird_cinemal: ['Tessa Laird, Cinemal'] }
+  }),
+  { tessa_laird_cinemal: ['Tessa Laird, Cinemal'] },
+  'further-reading parsing should accept the common camelCase response shape'
+);
+
 const fallbackSong = plugin.buildFallbackInspirationalSong(
   'I felt fear, grief, doubt, loss, and darkness, but I want to begin again.',
   'The entry finds a practical opening toward a different future.'
