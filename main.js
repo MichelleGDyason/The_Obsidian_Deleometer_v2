@@ -3950,31 +3950,12 @@ ${coda}`;
     }
     const druidicSong = {
       ...base,
-      title: "The Oak Remembers",
+      title: `${base.title}: A Bardic Refrain`,
       mood: "earth-held, oral, resilient, renewing",
       rationale: `A local bardic song sketch was composed from the Druidic interpretation because the AI response was incomplete. It keeps land, memory, refrain, and forward movement together without inventing restricted or private ritual knowledge.`,
-      hookLine: "The oak remembers; I begin again",
-      lyrics: [
-        "Verse 1",
-        "I bring the day to the listening hill,",
-        "A word in my mouth, a hand made still;",
-        "The roots hold fast what the years have known,",
-        "And I find a road in the weathered stone.",
-        "",
-        "Verse 2",
-        "The wind keeps time through leaf and rain,",
-        "The old stories rise without a chain;",
-        "I carry the question, I carry the flame,",
-        "And speak what is living by its own true name.",
-        "",
-        "Bardic Refrain",
-        "The oak remembers; I begin again,",
-        "Through field and river, through loss and rain;",
-        "The song is a path, the path is a flame,",
-        "I walk it awake, and I answer my name."
-      ].join("\n")
+      hookLine: base.hookLine
     };
-    return druidicSong;
+    return this.ensureDruidicSongLyrics(druidicSong, content);
   }
   getLocalDateContext() {
     const now = /* @__PURE__ */ new Date();
@@ -4492,6 +4473,7 @@ ${content}`
       var _a;
       return `- ${((_a = PERSPECTIVE_GROUPS[key]) == null ? void 0 : _a.title) || key}: ${value.slice(0, 320)}`;
     }).join("\n");
+    const craftRequirements = this.getSongwritingCraftRequirements();
     const rawContent = await this.createAIChatCompletion({
       response_format: { type: "json_object" },
       max_tokens: 2200,
@@ -4514,9 +4496,11 @@ Return JSON with exactly these keys:
 - chord_progression: array of exactly 4 coherent chord symbols. Roots may include # or b and qualities may be m, dim, sus2, or sus4, for example ["D", "A", "Bm", "G"]. Keep the chords diatonic to the named major key and make the progression feel as though it can resolve home.
 - motif_degrees: array of exactly 8 integers from 1 to 7.
 - hook_line: one memorable, encouraging line under 14 words.
-- lyrics: an original song of roughly 16-28 lines with clearly labelled verses and a chorus or refrain.
+- lyrics: an original song of roughly 20-32 lines with clearly labelled verses, a chorus or refrain, and a bridge or contrasting section when it strengthens the emotional turn.
 
-Do not imitate or name a living artist. Do not diagnose, prescribe, or claim hidden truth. Preserve privacy by avoiding unnecessary identifying details. Keep the song grounded in the author's actual language, images, tensions, and material situation. It may be hopeful, unresolved, fierce, tender, comic, grieving, or ambivalent as the entry requires; do not force positivity, become saccharine, preachy, or falsely triumphant. Make the lyric concrete, memorable, rhythmically singable, and specific rather than a generic encouragement song.
+${craftRequirements}
+
+Do not imitate or name a living artist. Do not diagnose, prescribe, or claim hidden truth. Preserve privacy by avoiding unnecessary identifying details. Keep the song grounded in the author's actual language, images, tensions, and material situation. It may be hopeful, unresolved, fierce, tender, comic, grieving, or ambivalent as the entry requires; do not force positivity, become saccharine, preachy, or falsely triumphant.
 If a Druidic reading is present, favour an oral bardic quality, land imagery, memory, and refrain. If a Pagan reading is present, a seasonal or ritual cadence may be used without presenting invented ritual as historical fact.
 
 ${personalityContext}
@@ -4554,7 +4538,20 @@ ${content.slice(0, 5e3)}`
         content
       );
       if (parsedSong) {
-        return { song: this.resolveInspirationalSongHarmony(parsedSong) };
+        const resolvedSong = this.resolveInspirationalSongHarmony(parsedSong);
+        const qualityIssues = this.getSongLyricQualityIssues(resolvedSong, content);
+        if (qualityIssues.length === 0) return { song: resolvedSong };
+        const repairedSong = await this.repairInspirationalSong(
+          resolvedSong,
+          content,
+          philosophicalReaccumulation,
+          qualityIssues
+        );
+        if (repairedSong) return { song: repairedSong };
+        return {
+          song: this.buildFallbackInspirationalSong(content, philosophicalReaccumulation),
+          warning: `The first AI lyric was replaced because it failed the song-quality check: ${qualityIssues.join("; ")}.`
+        };
       }
     } catch (error) {
       this.logError("Could not parse inspirational song response", error);
@@ -4563,6 +4560,162 @@ ${content.slice(0, 5e3)}`
       song: this.buildFallbackInspirationalSong(content, philosophicalReaccumulation),
       warning: "Inspirational song used a local fallback because the AI song payload was incomplete."
     };
+  }
+  getSongwritingCraftRequirements() {
+    return [
+      "Write a song rather than a prose summary broken into short lines.",
+      "Build an emotional sequence: open in a concrete scene, develop a conflict or desire, turn somewhere new, and let the chorus earn its lift.",
+      "Use at least three specific sensory, material, spatial, or verbal details from the journal entry. Do not merely list the entry\u2019s themes.",
+      "Give the verses distinct work to do. Verse 2 must change the situation, perspective, image, or stakes rather than paraphrasing Verse 1.",
+      "Make the chorus concise, melodic, and memorable. Repetition belongs mainly in the hook or chorus; do not recycle complete verse lines.",
+      "Vary line length and stress naturally enough to sing aloud. Prefer strong verbs, concrete nouns, internal echo, and surprising but intelligible images.",
+      "Inspiration must come from agency, connection, candour, humour, survival, desire, or a credible opening\u2014not automatic sunshine or empty reassurance.",
+      "Avoid stock AI-song phrases and their close variants, including \u201CI carried the weight\u201D, \u201CI carried the weather\u201D, \u201Crise from the ashes\u201D, \u201Cthrough the darkness\u201D, \u201Cfind my way\u201D, \u201Cthe storm will pass\u201D, \u201Cbrighter day\u201D, \u201Cone step at a time\u201D, \u201CI won\u2019t break\u201D, and \u201Ckeep moving\u201D.",
+      "Do not begin several lines with the same phrase or make most lines begin with \u201CI\u201D.",
+      "Before returning the JSON, silently replace any line that could be pasted unchanged into a song about an unrelated journal entry."
+    ].join("\n");
+  }
+  getSongEntryAnchorWords(content) {
+    const stopWords = /* @__PURE__ */ new Set([
+      "about",
+      "after",
+      "again",
+      "also",
+      "always",
+      "analysis",
+      "another",
+      "author",
+      "because",
+      "before",
+      "being",
+      "could",
+      "does",
+      "entry",
+      "every",
+      "feeling",
+      "felt",
+      "from",
+      "have",
+      "having",
+      "journal",
+      "might",
+      "more",
+      "myself",
+      "other",
+      "really",
+      "should",
+      "some",
+      "something",
+      "still",
+      "their",
+      "them",
+      "then",
+      "there",
+      "these",
+      "they",
+      "thing",
+      "think",
+      "this",
+      "those",
+      "through",
+      "today",
+      "very",
+      "want",
+      "wanted",
+      "were",
+      "what",
+      "when",
+      "where",
+      "which",
+      "while",
+      "with",
+      "would",
+      "your"
+    ]);
+    const words = content.match(/[A-Za-z][A-Za-z'-]{3,}/g) || [];
+    const anchors = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const word of words) {
+      const normalized = word.toLowerCase().replace(/^['-]+|['-]+$/g, "");
+      if (!normalized || stopWords.has(normalized) || seen.has(normalized)) continue;
+      seen.add(normalized);
+      anchors.push(normalized);
+      if (anchors.length >= 12) break;
+    }
+    return anchors;
+  }
+  getSongLyricQualityIssues(song, content) {
+    const issues = [];
+    const lyric = song.lyrics.trim();
+    const stockPatterns = [
+      /\bi carried the weight\b/i,
+      /\bi carried the weather\b/i,
+      /\brise from the ashes\b/i,
+      /\bthrough the darkness\b/i,
+      /\bfind my way\b/i,
+      /\bthe storm will pass\b/i,
+      /\bbrighter day\b/i,
+      /\bone step at a time\b/i,
+      /\bi (?:will not|won't) break\b/i,
+      /\bkeep moving\b/i
+    ];
+    if (stockPatterns.some((pattern) => pattern.test(lyric))) {
+      issues.push("it relies on a stock AI-song phrase");
+    }
+    const lines = lyric.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).filter((line) => !/^(?:verse|pre-chorus|chorus|refrain|bridge|outro|coda|final chorus)\b/i.test(line));
+    if (lines.length < 14) issues.push("it has too little developed lyric material");
+    const normalizedLines = lines.map((line) => line.toLowerCase().replace(/[^a-z0-9' ]+/g, "").replace(/\s+/g, " ").trim());
+    const duplicateCount = normalizedLines.length - new Set(normalizedLines).size;
+    if (duplicateCount > 3) issues.push("it repeats too many complete lines");
+    const firstPersonStarts = lines.filter((line) => /^(?:i|i'm|i’ve|i'll|my)\b/i.test(line)).length;
+    if (lines.length >= 12 && firstPersonStarts / lines.length > 0.55) {
+      issues.push("too many lines begin with the same first-person construction");
+    }
+    const anchors = this.getSongEntryAnchorWords(content);
+    const lyricLower = lyric.toLowerCase();
+    const groundedAnchors = anchors.filter((anchor) => lyricLower.includes(anchor));
+    if (anchors.length >= 3 && groundedAnchors.length < 2) {
+      issues.push("it is not grounded in enough distinctive language from the journal entry");
+    }
+    if (!/(?:^|\n)\s*(?:chorus|refrain)\b/i.test(lyric)) issues.push("it has no identifiable chorus or refrain");
+    if (!/(?:^|\n)\s*verse\s*(?:1|one)?\b/i.test(lyric)) issues.push("it has no developed verse structure");
+    return issues;
+  }
+  async repairInspirationalSong(song, content, philosophicalReaccumulation, qualityIssues) {
+    const rawContent = await this.createAIChatCompletion({
+      response_format: { type: "json_object" },
+      max_tokens: 2600,
+      messages: [
+        {
+          role: "system",
+          content: "You are a rigorous songwriter and lyric editor. Rewrite weak AI lyrics into an original, singable song. Return valid JSON only."
+        },
+        {
+          role: "user",
+          content: `Rewrite the complete song because it failed these quality checks: ${qualityIssues.join("; ")}.
+
+Return the same JSON fields as the supplied draft: title, rationale, mood, tempo_bpm, key_center, scale_mode, chord_progression, motif_degrees, hook_line, and lyrics. Rewrite the title, hook, and all lyric sections when necessary; do not patch only one line. Keep scale_mode major and return 20-32 lyric lines.
+
+${this.getSongwritingCraftRequirements()}
+
+Journal entry:
+${content.slice(0, 6e3)}
+
+Reflective synthesis:
+${philosophicalReaccumulation.slice(0, 3e3)}
+
+Rejected draft:
+${JSON.stringify(song)}`
+        }
+      ]
+    });
+    if (!rawContent) return null;
+    const parsed = this.parseJsonObjectOrNull(rawContent);
+    if (!parsed) return null;
+    const repaired = this.parseInspirationalSong(parsed, philosophicalReaccumulation, content);
+    if (!repaired) return null;
+    const resolved = this.resolveInspirationalSongHarmony(repaired);
+    return this.getSongLyricQualityIssues(resolved, content).length === 0 ? resolved : null;
   }
   resolveInspirationalSongHarmony(song) {
     if (song.scaleMode === "major") return song;
@@ -4590,6 +4743,7 @@ ${content.slice(0, 5e3)}`
     if (!perspective) throw new Error("Unknown analysis perspective");
     const metadata = getPerspectiveMetadata(perspectiveKey, perspective);
     const localFallback = this.buildFallbackPerspectiveSong(content, perspectiveKey, interpretation);
+    const craftRequirements = this.getSongwritingCraftRequirements();
     const specialTreatment = perspectiveKey === "druidic_interpretation" ? 'Give the lyric an oral bardic quality with land imagery, memory, musical repetition, and a strong refrain. Include a clearly labelled "Bardic Refrain" or "Bardic Coda" stanza in the lyrics.' : perspectiveKey === "pagan_interpretation" ? "A seasonal or ritual cadence may be used when it genuinely fits, without presenting invented ritual as historical fact." : "Let this perspective shape the lyric's images, structure, emotional movement, and sense of evidence; do not merely name its concepts.";
     const rawContent = await this.createAIChatCompletion({
       response_format: { type: "json_object" },
@@ -4613,9 +4767,11 @@ Return JSON with exactly these keys:
 - chord_progression: exactly 4 musically coherent chord symbols. Roots may include # or b and qualities may be m, dim, sus2, or sus4. Keep the progression consistent with the named key and mode.
 - motif_degrees: exactly 8 integers from 1 to 7.
 - hook_line: one memorable line under 14 words.
-- lyrics: an original song of roughly 16-28 lines with clearly labelled verses and a chorus or refrain.
+- lyrics: an original song of roughly 20-32 lines with clearly labelled verses, a chorus or refrain, and a bridge or contrasting section when useful.
 
-Do not imitate or name a living artist. Do not diagnose, prescribe, or claim hidden truth. Preserve privacy by avoiding unnecessary identifying details. Use concrete images, phrases, conflicts, emotional turns, and material circumstances from the entry. Make the lyric distinctive, rhythmically singable, and specific rather than generic self-help. Do not force uplift: retain ambiguity, difficulty, humour, anger, grief, desire, or hope as the entry requires.
+${craftRequirements}
+
+Do not imitate or name a living artist. Do not diagnose, prescribe, or claim hidden truth. Preserve privacy by avoiding unnecessary identifying details. Do not force uplift: retain ambiguity, difficulty, humour, anger, grief, desire, or hope as the entry requires.
 ${specialTreatment}
 
 ${this.getReaderContextPrompt()}
@@ -4644,7 +4800,8 @@ ${content.slice(0, 12e3)}`
       this.logError("The AI returned an unreadable perspective-song payload", new Error(perspective.title));
       return localFallback;
     }
-    const song = this.parseInspirationalSong(parsed, interpretation, content) || localFallback;
+    const parsedSong = this.parseInspirationalSong(parsed, interpretation, content);
+    const song = parsedSong && this.getSongLyricQualityIssues(parsedSong, content).length === 0 ? parsedSong : localFallback;
     return perspectiveKey === "druidic_interpretation" ? this.ensureDruidicSongLyrics(song, content) : song;
   }
   parseGoalSuggestions(rawGoalSuggestions) {
@@ -4723,9 +4880,9 @@ ${content.slice(0, 12e3)}`
     return [];
   }
   buildFallbackInspirationalSong(content, philosophicalReaccumulation) {
-    const seedText = `${philosophicalReaccumulation}
-${content}`.trim();
-    const musicalSeed = this.hashString(seedText || "Carry the Morning");
+    const seedText = `${content}
+${philosophicalReaccumulation}`.trim();
+    const musicalSeed = this.hashString(seedText || "A New Chorus");
     const upliftingPresets = [
       { keyCenter: "C", chords: ["C", "G", "Am", "F"], motif: [1, 3, 5, 6, 5, 3, 2, 1] },
       { keyCenter: "D", chords: ["D", "A", "Bm", "G"], motif: [1, 2, 3, 5, 6, 5, 3, 2] },
@@ -4737,44 +4894,180 @@ ${content}`.trim();
       { keyCenter: "Bb", chords: ["Bb", "F", "Gm", "Eb"], motif: [5, 3, 1, 2, 3, 5, 6, 5] }
     ];
     const musicalPreset = upliftingPresets[musicalSeed % upliftingPresets.length];
-    const significantWords = (seedText.match(/[A-Za-z][A-Za-z'-]{2,}/g) || []).map((word) => word.toLowerCase()).filter((word) => !(/* @__PURE__ */ new Set([
-      "the",
-      "and",
-      "that",
-      "with",
-      "from",
-      "this",
-      "have",
-      "your",
-      "into",
-      "their",
-      "about",
-      "there",
-      "where",
-      "which",
-      "while",
-      "through",
-      "could",
-      "would",
-      "should",
-      "journal",
-      "entry",
-      "analysis",
-      "author",
-      "after",
-      "still",
-      "them",
-      "they",
-      "then"
-    ])).has(word));
-    const titleWords = Array.from(new Set(significantWords)).slice(0, 3);
-    const title = titleWords.length > 0 ? titleWords.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ") : "Carry the Morning";
-    const hookLine = "Carry this light into the next clear day";
+    const anchors = [
+      ...this.getSongEntryAnchorWords(content),
+      ...this.getSongEntryAnchorWords(philosophicalReaccumulation),
+      "threshold",
+      "signal",
+      "window",
+      "rhythm",
+      "answer",
+      "horizon"
+    ].filter((word, index, values) => values.indexOf(word) === index);
+    const [anchorA, anchorB, anchorC, anchorD, anchorE, anchorF] = anchors;
+    const titleCase = (value) => value.charAt(0).toUpperCase() + value.slice(1);
+    const titles = [
+      `${titleCase(anchorA)} in the Margins`,
+      `After ${titleCase(anchorB)}`,
+      `${titleCase(anchorA)} / ${titleCase(anchorC)}`,
+      `The Shape of ${titleCase(anchorD)}`
+    ];
+    const hooks = [
+      "I am not finished with tomorrow",
+      "Let the next honest choice be mine",
+      "Turn this room toward what can live",
+      "A new chorus starts where I decide"
+    ];
+    const variation = musicalSeed % 4;
+    const title = titles[variation];
+    const hookLine = hooks[variation];
     const rationaleSource = philosophicalReaccumulation.trim() || content.trim();
     const rationaleSnippet = rationaleSource.replace(/\s+/g, " ").trim().slice(0, 240);
     const rationale = this.normalizeGeneratedEnglishUsage(
-      `${rationaleSnippet || "This song stays close to the journal entry and turns difficulty into motion."} It keeps the pressure of the entry visible, but gives that pressure rhythm, breath, and a small forward pulse so the author can hear struggle becoming movement rather than stasis.`
+      `${rationaleSnippet || "This song stays close to the journal entry and turns difficulty into motion."} The lyric uses the entry\u2019s own vocabulary as recurring images, gives each verse different dramatic work, and locates inspiration in a credible decision rather than automatic reassurance.`
     );
+    const lyricVariations = [
+      [
+        "Verse 1",
+        `\u201C${titleCase(anchorA)}\u201D sat underneath the noise`,
+        `\u201C${anchorB}\u201D was the picture I could not shake`,
+        "I let the silence finish what it started",
+        "Then changed one move the old script could not make",
+        "",
+        "Pre-Chorus",
+        "No borrowed halo, no convenient ending",
+        "Just one live nerve, awake and bending",
+        "",
+        "Chorus",
+        hookLine,
+        "Put breath behind the words I mean",
+        "Let every doubt become a harmony",
+        "Loud enough to alter the scene",
+        "",
+        "Verse 2",
+        `Now \u201C${anchorC}\u201D meets \u201C${anchorD}\u201D at the doorway`,
+        `\u201C${anchorE}\u201D keeps a pulse beneath the floor`,
+        "The room has not become an easy answer",
+        "But it is not the same room anymore",
+        "",
+        "Bridge",
+        "The past can keep its facts without directing",
+        "Every note that rises from my mouth",
+        "Hope is not a slogan or a rescue",
+        "It is the sound of choosing something now",
+        "",
+        "Final Chorus",
+        hookLine,
+        "Put breath behind the words I mean",
+        `Let \u201C${anchorF}\u201D ring against the silence`,
+        "Loud enough to alter the scene"
+      ].join("\n"),
+      [
+        "Verse 1",
+        `I wrote \u201C${anchorA}\u201D in the margin of the night`,
+        `Set \u201C${anchorB}\u201D beside it without disguise`,
+        "The easy line arrived and I refused it",
+        "A truer rhythm waited underneath",
+        "",
+        "Pre-Chorus",
+        `Between \u201C${anchorC}\u201D and \u201C${anchorD}\u201D something opens`,
+        "Small as a breath, stubborn as a beat",
+        "",
+        "Chorus",
+        hookLine,
+        "Not because the hard part disappears",
+        "Because my voice can change its destination",
+        "Because the next note is already here",
+        "",
+        "Verse 2",
+        `\u201C${titleCase(anchorE)}\u201D no longer plays the background`,
+        `\u201C${anchorF}\u201D moves forward into sound`,
+        "I trade the perfect answer for attention",
+        "And find a living tempo on the ground",
+        "",
+        "Bridge",
+        "Leave the polished promises unspoken",
+        "Leave a little roughness in the rhyme",
+        "What inspires me is not pretending",
+        "It is making one clear choice in time",
+        "",
+        "Final Chorus",
+        hookLine,
+        "Not because the hard part disappears",
+        `Let \u201C${anchorA}\u201D answer \u201C${anchorF}\u201D in the chorus`,
+        "The next note is already here"
+      ].join("\n"),
+      [
+        "Verse 1",
+        `\u201C${titleCase(anchorA)}\u201D at the table, \u201C${anchorB}\u201D by the door`,
+        `\u201C${anchorC}\u201D in the space between the sentences`,
+        "I know the shape of going in a circle",
+        "So I cut a different entrance in the verse",
+        "",
+        "Pre-Chorus",
+        "Let the bass line hold the contradiction",
+        "Let the melody refuse a false resolve",
+        "",
+        "Chorus",
+        hookLine,
+        "Give the unfinished part a place to sing",
+        "Nothing here is asking for perfection",
+        "Only for a change I can begin",
+        "",
+        "Verse 2",
+        `Now \u201C${anchorD}\u201D has a different kind of gravity`,
+        `\u201C${anchorE}\u201D turns the angle of the light`,
+        `\u201C${anchorF}\u201D is not a verdict but a signal`,
+        "And I can answer without calling it all right",
+        "",
+        "Bridge",
+        "Inspiration is the nerve to stay specific",
+        "To name the cost and name the opening too",
+        "A chorus does not cancel what has happened",
+        "It makes a little room for something new",
+        "",
+        "Final Chorus",
+        hookLine,
+        "Give the unfinished part a place to sing",
+        `Let \u201C${anchorA}\u201D change its meaning in the music`,
+        "There is a change I can begin"
+      ].join("\n"),
+      [
+        "Verse 1",
+        `The page said \u201C${anchorA}\u201D; the room said \u201C${anchorB}\u201D`,
+        `A quiet \u201C${anchorC}\u201D kept time against the wall`,
+        "I stopped rehearsing someone else\u2019s answer",
+        "And heard the unresolved note underneath it all",
+        "",
+        "Pre-Chorus",
+        "No grand arrival, no miraculous weather",
+        "Just the truth with a rhythm of its own",
+        "",
+        "Chorus",
+        hookLine,
+        "Let the honest note outlive the fear",
+        "What I choose can enter through the music",
+        "And make the next part audible from here",
+        "",
+        "Verse 2",
+        `\u201C${titleCase(anchorD)}\u201D takes the harmony off balance`,
+        `\u201C${anchorE}\u201D brings the low end into view`,
+        `I place \u201C${anchorF}\u201D where the bridge can turn it`,
+        "The song gets stronger when the detail stays true",
+        "",
+        "Bridge",
+        "I do not need a victory in neon",
+        "I need a line my living voice can hold",
+        "Something with enough room for the trouble",
+        "And enough desire to make the future bold",
+        "",
+        "Final Chorus",
+        hookLine,
+        "Let the honest note outlive the fear",
+        `Put \u201C${anchorA}\u201D and \u201C${anchorF}\u201D into motion`,
+        "Make the next part audible from here"
+      ].join("\n")
+    ];
     return {
       title,
       rationale,
@@ -4785,25 +5078,7 @@ ${content}`.trim();
       chordProgression: musicalPreset.chords,
       motifDegrees: musicalPreset.motif,
       hookLine,
-      lyrics: this.normalizeGeneratedEnglishUsage(
-        `Verse 1
-I carried the weight and I carried the weather
-Held one small breath when the ground felt thin
-I did not vanish inside the pressure
-I kept one door unlatched within
-
-Verse 2
-Now the road is made of ordinary choices
-Water, rest, a call, a page, a light
-What grows tomorrow starts in these small voices
-One clear step answering the night
-
-Chorus
-${hookLine}
-Let the tired heart gather what it knows
-Not every answer has to arrive at once
-Keep moving, and the wider morning grows`
-      )
+      lyrics: this.normalizeGeneratedEnglishUsage(lyricVariations[variation])
     };
   }
   parseInspirationalSong(rawSong, philosophicalReaccumulation = "", content = "") {

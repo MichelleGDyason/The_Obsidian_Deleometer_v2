@@ -314,6 +314,55 @@ const fallbackSong = plugin.buildFallbackInspirationalSong(
 );
 assert.equal(fallbackSong.scaleMode, 'major', 'inspirational fallback audio should resolve in a major key');
 assert.equal(fallbackSong.chordProgression.length, 4, 'inspirational fallback should provide a complete progression');
+assert.doesNotMatch(
+  fallbackSong.lyrics,
+  /I carried the weight|I carried the weather|keep moving/i,
+  'fallback lyrics should not reuse the old stock opening or encouragement filler'
+);
+assert.deepEqual(
+  plugin.getSongLyricQualityIssues(
+    fallbackSong,
+    'I felt fear, grief, doubt, loss, and darkness, but I want to begin again.'
+  ),
+  [],
+  'the entry-specific fallback should pass the same quality gate as an AI lyric'
+);
+
+const variedFallbackOpenings = [
+  'At dusk the tram window flashed green and violet while the wipers scratched the glass.',
+  'The empty kitchen table held an unopened letter and a cold blue cup.',
+  'I laughed during the difficult meeting when the projector suddenly went dark.',
+  'The garden gate would not close, but new leaves had appeared along the fence.',
+  'A red scarf moved in the station crowd while the departure board kept changing.'
+].map((entry) => plugin.buildFallbackInspirationalSong(entry, '').lyrics.split('\n').slice(0, 5).join('\n'));
+assert.ok(
+  new Set(variedFallbackOpenings).size >= 3,
+  'different journal entries should produce materially varied fallback openings'
+);
+
+const genericSongIssues = plugin.getSongLyricQualityIssues({
+  ...fallbackSong,
+  lyrics: [
+    'Verse 1',
+    'I carried the weight and I carried the weather',
+    'I will rise from the ashes and find my way',
+    'I know the storm will pass into a brighter day',
+    'I take it one step at a time',
+    '',
+    'Chorus',
+    'Keep moving, I will not break',
+    'Keep moving, I will not break'
+  ].join('\n')
+}, 'The wet tram window flashed green and violet.');
+assert.ok(
+  genericSongIssues.some((issue) => /stock AI-song phrase/i.test(issue)),
+  'the lyric quality gate should reject familiar AI-song clichés'
+);
+assert.match(
+  plugin.getSongwritingCraftRequirements(),
+  /song rather than a prose summary|specific sensory|stock AI-song phrases/i,
+  'song prompts should explicitly require song craft, entry specificity, and cliché removal'
+);
 
 const accidentalSong = plugin.parseInspirationalSong({
   title: 'Windows Open',
