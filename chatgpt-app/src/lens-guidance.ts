@@ -1,8 +1,13 @@
 import {
   type LensGroupKey,
-  type PerspectiveDefinition,
   type PerspectiveKey,
 } from "./deleometer-catalogue.js";
+
+export interface LensPerspectiveDefinition {
+  title: string;
+  description: string;
+  group: string;
+}
 
 export type GuidanceBasis =
   | "catalogue_protocol"
@@ -251,19 +256,21 @@ function conceptTerms(description: string): string[] {
 }
 
 export function buildLensAnalysisGuidance(
-  key: PerspectiveKey,
-  perspective: PerspectiveDefinition
+  key: string,
+  perspective: LensPerspectiveDefinition
 ): LensAnalysisGuidance {
+  const perspectiveKey = key as PerspectiveKey;
   const groupKey = perspective.group as LensGroupKey;
   const group = groupProtocols[groupKey];
   const terms = conceptTerms(perspective.description);
-  const sourceNote = sourceBackedNotes[key] ?? limitedConstructNotes[key];
-  const basis: GuidanceBasis = sourceBackedNotes[key]
+  const sourceNote =
+    sourceBackedNotes[perspectiveKey] ?? limitedConstructNotes[perspectiveKey];
+  const basis: GuidanceBasis = sourceBackedNotes[perspectiveKey]
     ? "source_backed_protocol"
-    : limitedConstructNotes[key]
+    : limitedConstructNotes[perspectiveKey]
       ? "limited_construct"
       : "catalogue_protocol";
-  const bespoke = bespokeGuidance[key];
+  const bespoke = bespokeGuidance[perspectiveKey];
 
   const requiredMoves = [
     `Use the lens's own concepts explicitly${terms.length ? `, including ${terms.slice(0, 4).join(", ")}` : ""}.`,
@@ -281,7 +288,7 @@ export function buildLensAnalysisGuidance(
       new Set([
         ...group.guardrails,
         ...(bespoke?.guardrails ?? []),
-        ...(limitedConstructNotes[key]
+        ...(limitedConstructNotes[perspectiveKey]
           ? ["State that this lens is a broad catalogue construct and avoid presenting it as a settled, unified doctrine."]
           : []),
       ])

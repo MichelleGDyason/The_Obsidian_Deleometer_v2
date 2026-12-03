@@ -42,6 +42,61 @@ plugin.settings = {
   outputLanguage: 'english'
 };
 
+let capturedProtocolRequest = null;
+plugin.hasAIProviderConfigured = () => true;
+plugin.getAIProviderSetupNotice = () => '';
+plugin.getDictionaryModePrompt = () => '';
+plugin.getOutputLanguagePrompt = () => '';
+plugin.createAIChatCompletion = async (request) => {
+  capturedProtocolRequest = request;
+  return JSON.stringify({
+    perspectives: {
+      tessa_laird_cinemal: 'A Cinemal interpretation grounded in the entry.',
+      hermeneutics_perspective: 'A hermeneutic interpretation grounded in the entry.'
+    },
+    further_readings: {}
+  });
+};
+
+await plugin.getChronologicalPerspectiveAnalysis(
+  'Green and violet reflections moved across a scratched tram window.',
+  [
+    {
+      key: 'tessa_laird_cinemal',
+      perspective: {
+        title: "Tessa Laird's Cinemal",
+        description: 'Colour-as-animal, repetition, tactility, cries, camera perception, animacy, shimmering, and more-than-human co-authorship',
+        group: 'narrative_media_frame'
+      }
+    },
+    {
+      key: 'hermeneutics_perspective',
+      perspective: {
+        title: 'Hermeneutics',
+        description: 'Interpretation, pre-understanding, tradition, dialogue, horizons, and the movement between part and whole',
+        group: 'philosophy_first_discipline'
+      }
+    }
+  ],
+  '',
+  '',
+  ''
+);
+
+const protocolPrompt = capturedProtocolRequest?.messages
+  ?.find((message) => message.role === 'user')
+  ?.content || '';
+assert.match(
+  protocolPrompt,
+  /tessa_laird_cinemal:[\s\S]*Analysis protocol \(source_backed_protocol\):[\s\S]*experimental film becoming-animal/i,
+  'the Obsidian AI request should embed the source-backed Cinemal protocol'
+);
+assert.match(
+  protocolPrompt,
+  /hermeneutics_perspective:[\s\S]*Analysis protocol \(catalogue_protocol\):[\s\S]*evidence to notice/i,
+  'the Obsidian AI request should embed the catalogue protocol for ordinary lenses'
+);
+
 function countHorizontalRules(content) {
   return content
     .split(/\r?\n/)

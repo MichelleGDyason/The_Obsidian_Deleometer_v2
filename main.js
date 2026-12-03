@@ -28,6 +28,234 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 var import_obsidian = require("obsidian");
+
+// chatgpt-app/src/lens-guidance.ts
+var groupProtocols = {
+  philosophy_first_discipline: {
+    method: "Reconstruct the entry's assumptions about reality, knowledge, value, agency, selfhood, or relation, then reason through this lens's distinctive concepts rather than offering general life advice.",
+    evidenceToNotice: [
+      "explicit and implicit claims",
+      "value conflicts and reasons",
+      "assumptions about self, others, causation, freedom, and responsibility"
+    ],
+    guardrails: [
+      "Do not turn a philosophical frame into generic psychology.",
+      "Distinguish what the entry states from what the lens infers."
+    ]
+  },
+  religious_mythic_interpretation: {
+    method: "Read the entry through the tradition's public symbols, narratives, practices, ethical tensions, and forms of sacred relation, while keeping the interpretation comparative and provisional.",
+    evidenceToNotice: [
+      "ritual language and repeated practices",
+      "images of obligation, transgression, loss, renewal, place, and community",
+      "the relation between ordinary action and sacred or mythic meaning"
+    ],
+    guardrails: [
+      "Do not proselytise or pronounce divine judgment.",
+      "Do not invent restricted, secret, or historically unsupported practices."
+    ]
+  },
+  social_spatial_research: {
+    method: "Locate the entry within social structures, institutions, places, scales, and researchable relations; identify what evidence would test or complicate the interpretation.",
+    evidenceToNotice: [
+      "institutions, roles, groups, norms, and unequal resources",
+      "place, mobility, boundaries, scale, and spatial omission",
+      "claims that could be investigated through observation, interview, documents, or comparison"
+    ],
+    guardrails: [
+      "Do not treat one journal entry as representative social data.",
+      "Name positionality and missing evidence where relevant."
+    ]
+  },
+  narrative_media_frame: {
+    method: "Close-read the entry's language, images, rhythm, form, framing, medium, and sensory organisation before making claims about the author.",
+    evidenceToNotice: [
+      "diction, syntax, repetition, silence, metaphor, rhythm, and voice",
+      "frames, genres, media forms, audiences, circulation, and omission",
+      "visual, sonic, tactile, kinetic, and narrative patterning"
+    ],
+    guardrails: [
+      "Do not substitute an ordinary psychological summary for formal analysis.",
+      "Explain how the text or medium produces the effect being claimed."
+    ]
+  },
+  psychoanalytic_clinical: {
+    method: "Separate observable wording and behaviour from the frame's hypotheses about mind, affect, development, attachment, conflict, or subject formation.",
+    evidenceToNotice: [
+      "recurring conflicts, defences, desires, affects, memories, and relational patterns",
+      "contradictions, omissions, changes of register, and repeated images",
+      "material context, development, support, and present functioning"
+    ],
+    guardrails: [
+      "Do not diagnose, prescribe treatment, or imply clinical certainty from a journal entry.",
+      "Keep psychiatry, psychology, psychoanalysis, and therapeutic methods distinct."
+    ]
+  },
+  family_care_guidance: {
+    method: "Translate the lens into concrete relations among care, learning, development, environment, autonomy, obligation, discipline, kinship, and support.",
+    evidenceToNotice: [
+      "who guides, cares, depends, teaches, or sets limits",
+      "material routines, environments, resources, expectations, and developmental needs",
+      "tensions between autonomy, belonging, obligation, and protection"
+    ],
+    guardrails: [
+      "Do not stereotype a family, nation, continent, or culture.",
+      "Treat cultural claims as situated possibilities, not inherited traits."
+    ]
+  },
+  archeo_genealogical_deconstruction: {
+    method: "Historicise the entry's categories and trace how discourse, institutions, ideology, difference, and power make some positions thinkable while excluding others.",
+    evidenceToNotice: [
+      "repeated categories, norms, oppositions, and claims to truth",
+      "institutional authority, subject positions, exclusions, and contradictions",
+      "unstable terms, supplements, residues, fantasies, and lines of transformation"
+    ],
+    guardrails: [
+      "Do not use 'power' as an unexplained universal answer.",
+      "Show the mechanism by which a category or discourse acts in this entry."
+    ]
+  },
+  gender_sexuality_queer: {
+    method: "Examine how norms, embodiment, recognition, desire, identity, institutions, and social location organise what becomes livable or intelligible in the entry.",
+    evidenceToNotice: [
+      "gendered or sexual norms, scripts, permissions, and sanctions",
+      "embodiment, desire, naming, recognition, vulnerability, and resistance",
+      "intersections with race, class, disability, coloniality, and place"
+    ],
+    guardrails: [
+      "Do not infer identity, anatomy, or desire that the author has not supplied.",
+      "Do not treat any group as homogeneous."
+    ]
+  },
+  race_coloniality_embodiment: {
+    method: "Read embodiment within racialisation, colonial history, dispossession, disability, madness, normativity, and situated relations of power without reducing the author to a category.",
+    evidenceToNotice: [
+      "institutional and spatial conditions of inclusion, exclusion, and surveillance",
+      "embodied visibility, vulnerability, stigma, access, and resistance",
+      "colonial inheritances, voice, translation, land, and epistemic authority"
+    ],
+    guardrails: [
+      "Do not universalise experience or speak for a marginalised group.",
+      "Do not invent racial, cultural, medical, or disability identities."
+    ]
+  },
+  systems_ecology_food: {
+    method: "Map actors, relations, feedback, flows, scales, dependencies, nonhuman participation, thresholds, and possible system effects.",
+    evidenceToNotice: [
+      "resources, energy, information, food, care, and material flows",
+      "feedback loops, delays, thresholds, resilience, lock-in, and unintended effects",
+      "organisms, infrastructures, environments, and more-than-human actors"
+    ],
+    guardrails: [
+      "Distinguish scientific claims from metaphorical use of scientific concepts.",
+      "Do not imply system completeness when the entry supplies only a partial view."
+    ]
+  },
+  strategy_method_organisation: {
+    method: "Turn the entry into an explicit problem situation with aims, actors, constraints, resources, procedures, trade-offs, failure modes, and reversible next actions.",
+    evidenceToNotice: [
+      "stated and unstated objectives, stakeholders, roles, and incentives",
+      "constraints, dependencies, resources, risks, and implementation conditions",
+      "what could be tried, observed, revised, or stopped"
+    ],
+    guardrails: [
+      "Do not force a managerial solution onto a problem of meaning, care, or justice.",
+      "Keep proposals proportionate, revisable, and under the author's control."
+    ]
+  }
+};
+var limitedConstructNotes = {
+  asian_japanese_parental_guidance: "This is a broad comparative catalogue construct, not one unified Asian or Japanese theory. A more precise version needs a named community, period, author, or source tradition.",
+  african_zimbabwean_parental_guidance: "This is a broad comparative catalogue construct, not one unified African or Zimbabwean theory. A more precise version needs a named community, period, author, or source tradition.",
+  western_parental_guidance: "This combines several distinct Euro-American developmental and parenting traditions. A more precise version should name the theory or researcher being applied."
+};
+var sourceBackedNotes = {
+  tessa_laird_cinemal: "Protocol grounded in Tessa Laird's 2025 book Cinemal: The Becoming-Animal of Experimental Film and public descriptions of its colour, movement, tactility, sound, perception, and animacy chapters.",
+  tacktical_methodological_analysis: "Protocol grounded in Louisa Bufardeci's published tacktical methodology: tacking obliquely, string figuring with others, privilege critique, and relation-centred practice.",
+  andre_baier_tins_d_analysis: "Protocol grounded in TU Berlin's TINS_D formulation connecting Technology, Individuals, Nature, Society, and Democracy through sustainability and democratic action.",
+  diane_ding_dyason_practical_ethics: "Protocol corrected to the documented work of Diana 'Ding' Dyason in history and philosophy of science and medicine, public health, interdisciplinary teaching, and original-source inquiry."
+};
+var bespokeGuidance = {
+  tessa_laird_cinemal: {
+    method: "Treat the entry as a sensory, kinetic, material event analogous to experimental film becoming-animal. Ask how colour, movement, texture, sound, perception, and animacy make the text itself behave cinemally\u2014not merely what animals symbolise.",
+    evidenceToNotice: [
+      "colour-as-animal, iridescence, flashes, pattern, and chromatic intensity",
+      "speed, repetition, pacing, stillness, captivity, movement-malady, and restless return",
+      "scratch-and-sniff tactility: surfaces, skin, hair, marks, abrasion, touch, and material residue",
+      "cries, barks, howls, echolocation, polyphony, silence, territory, and more-than-human voice",
+      "camera or mechanical-eye perception, animacy, animation, animism, shimmering, ecological unease, and nonhuman co-authorship"
+    ],
+    requiredMoves: [
+      "Name at least three Cinemal concepts that the entry materially supports.",
+      "Tie every concept to a concrete word, colour, image, rhythm, texture, movement, silence, or sound in the entry.",
+      "Explain how the entry itself becomes sensory or animal-like rather than using an animal as a decorative metaphor.",
+      "State where the Cinemal reading becomes speculative or where the entry supplies too little sensory or cinematic evidence."
+    ],
+    guardrails: [
+      "Do not reduce Cinemal to generic ecology, animal symbolism, or Deleuzian becoming.",
+      "Attribute concepts to Laird and do not appropriate or generalise First Peoples' cosmologies when discussing shimmering or animacy."
+    ]
+  },
+  tacktical_methodological_analysis: {
+    method: "Identify the prevailing wind of power or habit, then ask what oblique change of procedure would put relation at the centre. Treat collaboration as a string figure: each participant changes and is changed by the shared pattern.",
+    requiredMoves: [
+      "Name the prevailing force, the proposed tack, the relation being reconfigured, and who shares control.",
+      "Ask how privilege and inherited procedure shape the situation before recommending action."
+    ]
+  },
+  andre_baier_tins_d_analysis: {
+    method: "Map reciprocal effects among Technology, Individuals, Nature, Society, and Democracy, then identify how learning and collective action could make the socio-technical arrangement more sustainable and democratic.",
+    requiredMoves: [
+      "Address every TINS_D element that is materially present and name any element for which evidence is missing.",
+      "Distinguish individual responsibility from institutional and collective capacity."
+    ]
+  },
+  diane_ding_dyason_practical_ethics: {
+    method: "Place the claim historically: examine original evidence, the institutions that made it credible, its public-health or medical context where relevant, and how science and humanities questions illuminate one another.",
+    requiredMoves: [
+      "Ask what the original source or observation is, what later interpretation was added, and what institutional history shaped both.",
+      "Prefer interdisciplinary inquiry over attributing a personal moral doctrine to Dyason."
+    ],
+    guardrails: [
+      "Do not describe 'Dyason practical ethics' as an established named philosophical system."
+    ]
+  }
+};
+function conceptTerms(description) {
+  return description.replace(/[.;:]/g, ",").split(/,|\band\b/iu).map((part) => part.trim()).filter((part) => part.length >= 3).slice(0, 7);
+}
+function buildLensAnalysisGuidance(key, perspective) {
+  var _a, _b, _c, _d, _e;
+  const perspectiveKey = key;
+  const groupKey = perspective.group;
+  const group = groupProtocols[groupKey];
+  const terms = conceptTerms(perspective.description);
+  const sourceNote = (_a = sourceBackedNotes[perspectiveKey]) != null ? _a : limitedConstructNotes[perspectiveKey];
+  const basis = sourceBackedNotes[perspectiveKey] ? "source_backed_protocol" : limitedConstructNotes[perspectiveKey] ? "limited_construct" : "catalogue_protocol";
+  const bespoke = bespokeGuidance[perspectiveKey];
+  const requiredMoves = [
+    `Use the lens's own concepts explicitly${terms.length ? `, including ${terms.slice(0, 4).join(", ")}` : ""}.`,
+    "Tie at least two interpretive claims to concrete details from the entry.",
+    "End by naming one implication and one blind spot or serious alternative reading.",
+    ...(_b = bespoke == null ? void 0 : bespoke.requiredMoves) != null ? _b : []
+  ];
+  return {
+    basis,
+    method: (_c = bespoke == null ? void 0 : bespoke.method) != null ? _c : group.method,
+    evidenceToNotice: (_d = bespoke == null ? void 0 : bespoke.evidenceToNotice) != null ? _d : group.evidenceToNotice,
+    requiredMoves,
+    guardrails: Array.from(
+      /* @__PURE__ */ new Set([
+        ...group.guardrails,
+        ...(_e = bespoke == null ? void 0 : bespoke.guardrails) != null ? _e : [],
+        ...limitedConstructNotes[perspectiveKey] ? ["State that this lens is a broad catalogue construct and avoid presenting it as a settled, unified doctrine."] : []
+      ])
+    ),
+    ...sourceNote ? { sourceNote } : {}
+  };
+}
+
+// main.ts
 var VIEW_TYPE_DASHBOARD = "deleometer-dashboard";
 var VIEW_TYPE_AI_CHAT = "deleometer-ai-chat";
 var MYERS_BRIGGS_PERSPECTIVE_KEY = "myers_briggs_perspective";
@@ -80,12 +308,12 @@ var PERSPECTIVE_GROUPS = {
 };
 var PERSPECTIVES = {
   indigenous_australian_philosophy_accumulated: { title: "Australian Indigenous Philosophy Accumulated", description: "Country, kinship, custodianship, relational law, story, ceremony, ecological obligation, sovereignty, survival, and living First Nations knowledge", group: PHILOSOPHY_GROUP_KEY },
-  buddhist_psychology_perspective: { title: "Buddhist Psychology", description: "Mindfulness, suffering, and liberation", group: PHILOSOPHY_GROUP_KEY },
+  buddhist_psychology_perspective: { title: "Buddhist Psychology", description: "Dukkha or unsatisfactoriness, craving, impermanence, non-self, dependent arising, mindfulness, ethical cultivation, compassion, and liberation through changing one\u2019s relation to experience", group: PHILOSOPHY_GROUP_KEY },
   confucianism_analysis: { title: "Confucianism", description: "Ritual, relation, cultivation, family obligation, humane conduct, study, governance, virtue, and ethical self-formation through patterned life", group: PHILOSOPHY_GROUP_KEY },
   platonic_perspective: { title: "Platonic Philosophy", description: "Forms, dialectic, eros, education, justice, and ascent toward truth", group: PHILOSOPHY_GROUP_KEY },
   aristotle_argonic_teachings: { title: "Aristotle's Argonic Teachings", description: "Rhetoric, demonstration, causes, material conditions, practical judgment, virtue, persuasion, and action", group: PHILOSOPHY_GROUP_KEY },
   cynics_perspective: { title: "Cynics' Philosophy", description: "Plain living, shameless truth-telling, social convention, need, freedom, and embodied critique", group: PHILOSOPHY_GROUP_KEY },
-  stoicism_perspective: { title: "Stoic Philosophy", description: "Virtue, acceptance, and inner peace", group: PHILOSOPHY_GROUP_KEY },
+  stoicism_perspective: { title: "Stoic Philosophy", description: "Impressions and assent, what is and is not up to us, virtue, judgment, passions, practical exercise, cosmopolitan obligation, acceptance, and acting well under conditions one cannot control", group: PHILOSOPHY_GROUP_KEY },
   bible_teachings_perspective: { title: "Bible Teachings", description: "Wisdom, covenant, prophecy, parable, care, justice, and spiritual discernment", group: PHILOSOPHY_GROUP_KEY },
   metaphysical_analysis: { title: "Metaphysical Analysis", description: "Reality, causality, substance, possibility, identity, and ultimate commitments", group: PHILOSOPHY_GROUP_KEY },
   ontological_analysis: { title: "Ontological Analysis", description: "Modes of being, entities, relations, becoming, and existential structure", group: PHILOSOPHY_GROUP_KEY },
@@ -109,7 +337,7 @@ var PERSPECTIVES = {
   kierkegaard_existential_faith: { title: "S\xF8ren Kierkegaard's Existential Faith", description: "Anxiety, despair, subjectivity, inwardness, choice, faith, repetition, the leap, and becoming a self before God and others", group: PHILOSOPHY_GROUP_KEY },
   schopenhauer_will_representation: { title: "Arthur Schopenhauer's Will and Representation", description: "Will, suffering, desire, representation, compassion, pessimism, ascetic interruption, and the restless structure of experience", group: PHILOSOPHY_GROUP_KEY },
   ralph_waldo_emerson_environmental_thought: { title: "Ralph Waldo Emerson's Environmental Thought", description: "Nature, self-reliance, perception, moral imagination, correspondence, wildness, spiritual ecology, and learning from the more-than-human world", group: PHILOSOPHY_GROUP_KEY },
-  nietzschean_perspective: { title: "Nietzschean Philosophy", description: "Will to power, values, and self-overcoming", group: PHILOSOPHY_GROUP_KEY },
+  nietzschean_perspective: { title: "Nietzschean Philosophy", description: "Genealogy of values, will to power, perspectivism, ressentiment, master and slave moralities, bad conscience, affirmation, eternal recurrence as a test, and self-overcoming", group: PHILOSOPHY_GROUP_KEY },
   bergson_duration_creativity: { title: "Henri Bergson's Duration and Creativity", description: "Duration, intuition, elan vital, memory, novelty, movement, living time, and thought that follows process rather than static abstraction", group: PHILOSOPHY_GROUP_KEY },
   william_james_pragmatism: { title: "William James' Pragmatism", description: "Practical consequences, experience, pluralism, stream of consciousness, habit, truth as what works in life, and ideas tested in lived practice", group: PHILOSOPHY_GROUP_KEY },
   collingwood_historical_imagination: { title: "R. G. Collingwood's Historical Imagination", description: "Re-enactment of thought, historical consciousness, question-and-answer logic, evidence, context, and understanding action from within its problem-space", group: PHILOSOPHY_GROUP_KEY },
@@ -117,11 +345,11 @@ var PERSPECTIVES = {
   set_theory_analysis: { title: "Set Theory", description: "Sets, membership, subset, union, infinity, cardinality, formal relation, abstraction, structure, and how multiplicities can be rigorously organized", group: PHILOSOPHY_GROUP_KEY },
   epistemology_analysis: { title: "Epistemology", description: "Knowledge, belief, evidence, justification, error, testimony, certainty, ignorance, and the conditions under which a claim counts as known", group: PHILOSOPHY_GROUP_KEY },
   husserlian_phenomenology: { title: "Edmund Husserl's Phenomenology", description: "Intentionality, epoch\xE9, reduction, evidence, lived experience, constitution, time-consciousness, and the structures of appearing", group: PHILOSOPHY_GROUP_KEY },
-  phenomenology_perspective: { title: "Phenomenology", description: "Lived experience and consciousness", group: PHILOSOPHY_GROUP_KEY },
+  phenomenology_perspective: { title: "Phenomenology", description: "Lived experience, intentionality, embodiment, lifeworld, first-person description, temporality, horizon, appearance, and bracketing assumptions to examine how something is given in experience", group: PHILOSOPHY_GROUP_KEY },
   heideggerian_dasein_analysis: { title: "Martin Heidegger's Dasein Analysis", description: "Being-in-the-world, thrownness, care, everydayness, authenticity, temporality, and the self as situated existence", group: PHILOSOPHY_GROUP_KEY },
   levinasian_ethics: { title: "Emmanuel Levinas' Ethics of the Other", description: "Face-to-face encounter, infinite responsibility, alterity, vulnerability, ethics before ontology, and the demand of the Other", group: PHILOSOPHY_GROUP_KEY },
-  hermeneutics_perspective: { title: "Hermeneutics", description: "Interpretation and understanding", group: PHILOSOPHY_GROUP_KEY },
-  existential_perspective: { title: "Existential Analysis", description: "Authenticity, freedom, and meaning", group: PHILOSOPHY_GROUP_KEY },
+  hermeneutics_perspective: { title: "Hermeneutics", description: "Interpretation, pre-understanding, tradition, dialogue, horizons, the movement between part and whole, historical situation, application, and how understanding changes both text and interpreter", group: PHILOSOPHY_GROUP_KEY },
+  existential_perspective: { title: "Existential Analysis", description: "Freedom, facticity, responsibility, anxiety, mortality, absurdity, authenticity, choice, meaning, and becoming answerable for a life within conditions one did not choose", group: PHILOSOPHY_GROUP_KEY },
   sartrean_subjectivity: { title: "Jean-Paul Sartre's Subjectivity", description: "Freedom, bad faith, nothingness, the look, responsibility, choice, and the self as project rather than essence", group: PHILOSOPHY_GROUP_KEY },
   de_beauvoir_situated_subject: { title: "Simone de Beauvoir's Situated Subject", description: "Ambiguity, freedom, oppression, gendered becoming, immanence, transcendence, and the ethical demand to become with others", group: PHILOSOPHY_GROUP_KEY },
   merleau_ponty_embodied_subject: { title: "Maurice Merleau-Ponty's Embodied Subject", description: "Embodiment, perception, habit, flesh, motor intentionality, intersubjectivity, and the lived body as subject", group: PHILOSOPHY_GROUP_KEY },
@@ -206,7 +434,7 @@ var PERSPECTIVES = {
   structuralism_analysis: { title: "Structuralism", description: "Underlying systems, rules, binaries, code, structure, relation, difference, and how meaning emerges from patterned positions rather than isolated elements", group: "narrative_media_frame" },
   argumentation_construction_analysis: { title: "Argumentation Construction and Analysis", description: "Claims, warrants, evidence, assumptions, validity, rhetoric, counterargument, inference, and how arguments are built and tested", group: "narrative_media_frame" },
   textual_analysis: { title: "Textual Analysis", description: "Close reading, diction, syntax, tone, repetition, structure, omission, emphasis, and how a text\u2019s meaning is made through its verbal details", group: "narrative_media_frame" },
-  narrative_psychology_perspective: { title: "Narrative Psychology", description: "Life stories and meaning-making", group: "narrative_media_frame" },
+  narrative_psychology_perspective: { title: "Narrative Psychology", description: "Life stories, plots, remembered scenes, identity claims, cultural story forms, turning points, positioning, audience, continuity, agency, and how people make experience intelligible through narrative", group: "narrative_media_frame" },
   creative_nonfiction_perspective: { title: "Creative Non-Fiction", description: "Scene, voice, witness, memory, essaying, and truthful narrative craft", group: "narrative_media_frame" },
   music_songwriting_analysis: { title: "Music Songwriting Analysis", description: "Melody, lyric, rhythm, refrain, hook, voice, affect, arrangement, genre, performance, and how songs turn feeling into form", group: "narrative_media_frame" },
   idiotextual_analysis: { title: "Idiotextual Analysis", description: "The singular texture of a text: idiosyncratic voice, private idiom, recurring phrases, and self-made meanings", group: "narrative_media_frame" },
@@ -220,24 +448,24 @@ var PERSPECTIVES = {
   susan_sontag_interpretation: { title: "Susan Sontag on Interpretation", description: "Against over-interpretation, style, sensuous surface, camp, image culture, illness metaphors, and the ethics of looking and reading", group: "narrative_media_frame" },
   tessa_laird_cinemal: { title: "Tessa Laird's Cinemal", description: "The becoming-animal of experimental film through colour-as-animal, speed and repetition, scratch-and-sniff tactility, cries and more-than-human voices, camera perception, animacy, shimmering, ecological unease, and film as an animal-like material event rather than animals as mere metaphor", group: "narrative_media_frame" },
   freudian_psychoanalysis: { title: "Freudian Psychoanalysis", description: "Unconscious conflict, repression, dream-work, sexuality, and symptom formation", group: "psychoanalytic_clinical" },
-  jungian_perspective: { title: "Jungian Analysis", description: "Archetypes, shadow, and individuation", group: "psychoanalytic_clinical" },
-  lacanian_perspective: { title: "Lacanian Psychoanalysis", description: "Analysis through desire, the Other, and symbolic order", group: "psychoanalytic_clinical" },
+  jungian_perspective: { title: "Jungian Analysis", description: "Complexes, dreams, symbols, archetypal patterns, persona, shadow, collective unconscious, compensation, projection, active imagination, and individuation through relation to disowned or undeveloped aspects of psychic life", group: "psychoanalytic_clinical" },
+  lacanian_perspective: { title: "Lacanian Psychoanalysis", description: "The Imaginary, Symbolic, and Real; signifiers; mirror-stage identification; lack; desire; demand; the Other; fantasy; jouissance; and how speech reveals a divided subject rather than a transparent self", group: "psychoanalytic_clinical" },
   kristevan_abjection_semiotic: { title: "Julia Kristeva's Abjection and Semiotic", description: "Psychoanalysis and philosophy through abjection, the semiotic and symbolic, maternal body, borders of self, revolt, intertextuality, foreignness, and subject formation through language and affect", group: "psychoanalytic_clinical" },
-  psychiatry_perspective: { title: "Psychiatric Assessment", description: "Clinical patterns and mental health", group: "psychoanalytic_clinical" },
+  psychiatry_perspective: { title: "Psychiatric Assessment", description: "Reported symptoms, duration, severity, functioning, risk, medical and substance factors, social context, differential diagnosis, longitudinal course, uncertainty, and the institutional consequences of clinical classification", group: "psychoanalytic_clinical" },
   psychology_analysis: { title: "Psychology", description: "Cognition, affect, behaviour, development, motivation, memory, relation, experiment, and how minds and actions are studied across contexts", group: "psychoanalytic_clinical" },
   anti_psychiatry_analysis: { title: "Anti-Psychiatry", description: "Institutional power, diagnosis critique, coercion, survival, social context, madness, resistance, deinstitutionalization, and questioning psychiatric authority", group: "psychoanalytic_clinical" },
   general_practice_diagnosis: { title: "General Practice Medical Diagnosis", description: "Primary care, symptoms, differential diagnosis, triage, prevention, continuity of care, practical uncertainty, and health judgment in everyday medicine", group: "psychoanalytic_clinical" },
-  attachment_theory_perspective: { title: "Attachment Theory", description: "Attachment styles and relational patterns", group: "psychoanalytic_clinical" },
-  gestalt_perspective: { title: "Gestalt Therapy", description: "Awareness, wholeness, and present experience", group: "psychoanalytic_clinical" },
-  transpersonal_perspective: { title: "Transpersonal Psychology", description: "Spiritual dimensions and peak experiences", group: "psychoanalytic_clinical" },
+  attachment_theory_perspective: { title: "Attachment Theory", description: "Proximity seeking, secure base, separation and reunion, caregiver responsiveness, internal working models, secure and insecure strategies, emotion regulation, rupture, repair, and relational patterns across development", group: "psychoanalytic_clinical" },
+  gestalt_perspective: { title: "Gestalt Therapy", description: "Present-centred awareness, figure and ground, contact boundaries, embodiment, unfinished situations, polarities, responsibility, experiment, environmental field, and integrating disowned experience", group: "psychoanalytic_clinical" },
+  transpersonal_perspective: { title: "Transpersonal Psychology", description: "Peak, altered, contemplative, and spiritual experiences; self-transcendence; meaning; integration; developmental context; culture; discernment; and the possibilities and risks of experiences that exceed ordinary ego identity", group: "psychoanalytic_clinical" },
   maslow_hierarchy_needs: { title: "Maslow's Hierarchy of Needs", description: "Physiological needs, safety, belonging, esteem, self-actualization, motivation, deprivation, growth, and the conditions that support human flourishing", group: "psychoanalytic_clinical" },
   [MYERS_BRIGGS_PERSPECTIVE_KEY]: {
     title: "Myers-Briggs analysis",
     description: "Personality preferences across introversion/extraversion, sensing/intuition, thinking/feeling, and judging/perceiving",
     group: "psychoanalytic_clinical"
   },
-  cbt_perspective: { title: "Cognitive Behavioral", description: "Thoughts, behaviors, and patterns", group: "psychoanalytic_clinical" },
-  positive_psychology_perspective: { title: "Positive Psychology", description: "Strengths, flourishing, and well-being", group: "psychoanalytic_clinical" },
+  cbt_perspective: { title: "Cognitive Behavioral", description: "Situations, automatic thoughts, emotions, bodily responses, behaviours, reinforcing cycles, cognitive biases, avoidance, coping skills, behavioural experiments, and testing whether alternative interpretations change action", group: "psychoanalytic_clinical" },
+  positive_psychology_perspective: { title: "Positive Psychology", description: "Character strengths, positive emotion, engagement, relationships, meaning, accomplishment, hope, resilience, gratitude, wellbeing measurement, and the limits of individual flourishing when material conditions are ignored", group: "psychoanalytic_clinical" },
   emotional_intelligence_analysis: { title: "Emotional Intelligence", description: "Emotion perception, regulation, communication, empathy, reflective skill, conflict navigation, and how feeling can become a practical social intelligence", group: "psychoanalytic_clinical" },
   montessori_method: { title: "Montessori Method", description: "Prepared environment, self-directed activity, sensitive periods, observation, independence, practical life, embodied learning, and respect for the child", group: "family_care_guidance" },
   steiner_education: { title: "Steiner Education", description: "Waldorf pedagogy, imagination, rhythm, developmental stages, artistic learning, practical activity, holistic education, and teaching the child as body, soul, and spirit", group: "family_care_guidance" },
@@ -255,7 +483,7 @@ var PERSPECTIVES = {
   marxian_analysis: { title: "Marx and Engels Historical Materialism", description: "Class, labor, alienation, material conditions, ideology, commodity form, exploitation, social reproduction, historical materialism, and revolutionary change", group: "archeo_genealogical_deconstruction" },
   post_structuralism_analysis: { title: "Post-Structuralism", description: "Difference, discourse, instability, subject formation, signifying chains, power, critique of fixed meaning, and the undoing of essential categories", group: "archeo_genealogical_deconstruction" },
   bataillean_analysis: { title: "Georges Bataillean Analysis", description: "Excess, expenditure, transgression, sovereignty, taboo, sacrifice, eroticism, base materialism, and the limits of utility", group: "archeo_genealogical_deconstruction" },
-  critical_theory_perspective: { title: "Critical Theory", description: "Social critique and emancipation", group: "archeo_genealogical_deconstruction" },
+  critical_theory_perspective: { title: "Critical Theory", description: "Ideology, domination, reification, instrumental reason, culture industry, capitalism, social contradiction, immanent critique, distorted needs, historical possibility, and emancipation through transforming the conditions that reproduce unfreedom", group: "archeo_genealogical_deconstruction" },
   frankfurt_school_analysis: { title: "Frankfurt School Critical Theory", description: "Culture industry, domination, ideology, authoritarianism, instrumental reason, negative critique, emancipation, and diagnosing modern social pathologies", group: "archeo_genealogical_deconstruction" },
   horkheimer_critical_theory: { title: "Max Horkheimer's Critical Theory", description: "Instrumental reason, domination, emancipation, ideology, capitalism, culture, authoritarian tendencies, and critique aimed at social transformation", group: "archeo_genealogical_deconstruction" },
   adorno_negative_dialectics: { title: "Theodor W. Adorno's Negative Dialectics", description: "Nonidentity, contradiction, damaged life, culture industry, immanent critique, suffering, and thought that resists premature reconciliation", group: "archeo_genealogical_deconstruction" },
@@ -264,11 +492,11 @@ var PERSPECTIVES = {
   foucaultian_analysis: { title: "Foucaultian Analysis", description: "Power, discourse, discipline, subject formation, and historical conditions of truth", group: "archeo_genealogical_deconstruction" },
   foucauldian_discourse_analysis: { title: "Foucauldian Discourse Analysis", description: "Statement, archive, discourse formation, power-knowledge, normalization, subject position, exclusion, and tracing how language organizes what can be said and lived", group: "archeo_genealogical_deconstruction" },
   derridian_analysis: { title: "Derridian Analysis", description: "Deconstruction, differance, trace, supplement, undecidability, and textual instability", group: "archeo_genealogical_deconstruction" },
-  schizoanalytic_insights: { title: "Deleuzian Schizoanalysis", description: "Rhizomatic thinking, lines of flight, and becoming", group: "archeo_genealogical_deconstruction" },
+  schizoanalytic_insights: { title: "Deleuzian Schizoanalysis", description: "Desire as production, assemblages, desiring-machines, flows, coding, molar and molecular organisation, territorialisation and deterritorialisation, lines of flight, becoming, and critique of familial or Oedipal reduction", group: "archeo_genealogical_deconstruction" },
   zizekian_analysis: { title: "\u017Di\u017Eekian Analysis", description: "Ideology, fantasy, contradiction, enjoyment, subjectivity, and the Real", group: "archeo_genealogical_deconstruction" },
   spivak_subaltern_analysis: { title: "Gayatri Chakravorty Spivak's Subaltern Analysis", description: "Subalternity, representation, epistemic violence, strategic essentialism, imperialism, translation, voice, mediation, and who can speak within dominant discourse", group: "archeo_genealogical_deconstruction" },
-  posthumanism_perspective: { title: "Posthumanism", description: "Beyond human-centered thinking", group: "archeo_genealogical_deconstruction" },
-  feminist_perspective: { title: "Feminist Psychology", description: "Gender, power, and social context", group: "gender_sexuality_queer" },
+  posthumanism_perspective: { title: "Posthumanism", description: "Critique of human exceptionalism, distributed agency, embodiment, technics, animals, ecology, networks, material interdependence, more-than-human ethics, and subjects constituted through relations rather than autonomous mastery", group: "archeo_genealogical_deconstruction" },
+  feminist_perspective: { title: "Feminist Psychology", description: "Gendered power, standpoint, embodiment, care, socialisation, labour, violence, voice, intersectionality, institutional context, lived experience, and critique of psychological norms built from male or universalised subjects", group: "gender_sexuality_queer" },
   irigarayian_perspective: { title: "Luce Irigaray's Sexuate Difference", description: "Sexuate difference, sexed subjectivity, language, embodiment, desire, mimicry, maternal relation, and the critique of phallocentric order", group: "gender_sexuality_queer" },
   womens_studies: { title: "Women's Studies", description: "Women\u2019s lives, institutions, labour, history, representation, oppression, resistance, and interdisciplinary study grounded in gendered experience", group: "gender_sexuality_queer" },
   feminist_epistemology: { title: "Feminist Epistemology", description: "Situated knowledge, standpoint, bias critique, epistemic authority, social location, objectivity, and how power shapes what counts as knowledge", group: "gender_sexuality_queer" },
@@ -279,7 +507,7 @@ var PERSPECTIVES = {
   lgbtq_studies_perspective: { title: "Lesbian & Gay Studies", description: "Lesbian and gay histories, cultures, communities, marginalization, resilience, and affirmation", group: "gender_sexuality_queer" },
   sexualities_studies: { title: "Sexualities Studies", description: "Sexual cultures, practices, identities, norms, pleasure, stigma, and social regulation", group: "gender_sexuality_queer" },
   gender_studies: { title: "Gender Studies", description: "Gender systems, identities, embodiment, institutions, power, and everyday life", group: "gender_sexuality_queer" },
-  queer_theory_perspective: { title: "Queer Theory", description: "Norms, identity, fluidity, and the politics of desire", group: "gender_sexuality_queer" },
+  queer_theory_perspective: { title: "Queer Theory", description: "Heteronormativity, performativity, desire, identity categories, fluidity, anti-normalisation, temporal and spatial difference, recognition, opacity, and how supposedly natural sexual or gender orders are produced and contested", group: "gender_sexuality_queer" },
   bell_hooks_love_pedagogy: { title: "bell hooks' Love and Pedagogy", description: "Love as ethic, engaged pedagogy, domination, liberation, community, care, voice, feminist teaching, and transforming everyday life through critical relation", group: "gender_sexuality_queer" },
   trans_studies: { title: "Trans Studies", description: "Trans life, embodiment, transition, self-determination, institutions, and gender variance", group: "gender_sexuality_queer" },
   identity_politics_analysis: { title: "Identity Politics", description: "Collective identification, recognition, coalition, difference, strategic naming, inclusion, exclusion, representation, and the politics of belonging", group: "gender_sexuality_queer" },
@@ -2234,7 +2462,16 @@ function buildPerspectivePromptDescriptor(key, perspective) {
   var _a;
   const groupTitle = ((_a = PERSPECTIVE_GROUPS[perspective.group]) == null ? void 0 : _a.title) || perspective.group;
   const historyLabel = buildPerspectiveHistoryLabel(key, perspective);
-  return `${key}: ${perspective.title} [${groupTitle}] - ${perspective.description}${historyLabel ? ` | ${historyLabel}` : ""}`;
+  const guidance = buildLensAnalysisGuidance(key, perspective);
+  const protocol = [
+    `Method: ${guidance.method}`,
+    `Evidence to notice: ${guidance.evidenceToNotice.join("; ")}`,
+    `Required moves: ${guidance.requiredMoves.join("; ")}`,
+    `Guardrails: ${guidance.guardrails.join("; ")}`,
+    guidance.sourceNote ? `Basis note: ${guidance.sourceNote}` : ""
+  ].filter(Boolean).join(" | ");
+  return `${key}: ${perspective.title} [${groupTitle}] - ${perspective.description}${historyLabel ? ` | ${historyLabel}` : ""}
+  Analysis protocol (${guidance.basis}): ${protocol}`;
 }
 var PRE_HIERARCHY_PERSPECTIVE_KEYS = [
   "lacanian_perspective",

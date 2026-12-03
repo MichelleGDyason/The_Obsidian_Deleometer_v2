@@ -16,6 +16,33 @@ The ChatGPT app tells the host model to produce a clearly titled section for eve
 
 These protocols improve prompt specificity across the whole catalogue. They do not amount to a source-by-source scholarly validation of all 262 lens definitions.
 
+## Weak-description repair
+
+A second audit identified 20 lenses whose catalogue definitions were too short to distinguish them reliably. Their descriptions now name the frame's characteristic concepts and operations:
+
+- Buddhist Psychology
+- Stoic Philosophy
+- Nietzschean Philosophy
+- Phenomenology
+- Hermeneutics
+- Existential Analysis
+- Narrative Psychology
+- Jungian Analysis
+- Lacanian Psychoanalysis
+- Psychiatric Assessment
+- Attachment Theory
+- Gestalt Therapy
+- Transpersonal Psychology
+- Cognitive Behavioral
+- Positive Psychology
+- Critical Theory
+- Deleuzian Schizoanalysis
+- Posthumanism
+- Feminist Psychology
+- Queer Theory
+
+The revisions distinguish neighbouring approaches—for example, psychiatric assessment from psychoanalytic interpretation; Jungian complexes, symbols, compensation, and individuation from Lacanian signifiers, lack, desire, and the divided subject; and generic self-help from CBT's testable situation–thought–emotion–behaviour cycles.
+
 ## Source-backed revisions
 
 ### Tessa Laird's Cinemal
