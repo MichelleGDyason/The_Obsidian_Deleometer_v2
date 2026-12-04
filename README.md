@@ -142,7 +142,7 @@ The built-in audio renderer is intentionally small and fast, so it produces an i
 2. Start the ACE-Step REST API, normally at `http://127.0.0.1:8001`.
 3. In The Deleometer settings, turn on `Generate inspirational song`.
 4. Set `Song audio engine` to `ACE-Step local vocals (free)`.
-5. Use `Check connection`, then customise the vocal and production direction if desired.
+5. Choose `Female vocal`, `Male vocal`, or `Let the composer choose`, use `Check connection`, then customise the vocal and production direction if desired.
 
 On macOS, [Start ACE-Step for The Deleometer.command](Start%20ACE-Step%20for%20The%20Deleometer.command) is provided as a double-click launcher for an installation under `~/Library/Application Support/The Deleometer/ACE-Step-1.5/ACE-Step-1.5`. Keep its Terminal window open while rendering songs, and press Control-C in that window to stop the engine. Advanced users can point it at another installation by setting `DELEOMETER_ACE_STEP_DIR`.
 

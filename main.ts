@@ -2453,6 +2453,7 @@ interface InspirationalSong {
   audioFilePath?: string;
 }
 type SongAudioEngine = 'instrumental_preview' | 'ace_step';
+type AceStepVocalType = 'female' | 'male' | 'non_specific';
 interface AceStepSongRequest {
   prompt: string;
   lyrics: string;
@@ -2556,6 +2557,7 @@ interface DeleometerSettings {
   generateInspirationalSong: boolean;
   songAudioEngine: SongAudioEngine;
   aceStepEndpoint: string;
+  aceStepVocalType: AceStepVocalType;
   aceStepVocalStyle: string;
   aceStepDurationSeconds: number;
   redactSensitiveDataBeforeAI: boolean;
@@ -2589,7 +2591,8 @@ const DEFAULT_SETTINGS: DeleometerSettings = {
   generateInspirationalSong: true,
   songAudioEngine: 'instrumental_preview',
   aceStepEndpoint: 'http://127.0.0.1:8001',
-  aceStepVocalStyle: 'Warm, expressive lead vocal with clear diction; intimate verses that build into a soaring, memorable chorus; contemporary alternative pop with organic drums, piano, bass, guitars, and cinematic strings; dynamic, emotionally committed performance; an original melody that does not imitate any named artist or existing song.',
+  aceStepVocalType: 'female',
+  aceStepVocalStyle: 'Warm, expressive alto lead with clear diction; intimate verses that build into a soaring, memorable chorus; contemporary alternative pop with organic drums, piano, bass, guitars, and cinematic strings; dynamic, emotionally committed performance; an original melody that does not imitate any named artist or existing song.',
   aceStepDurationSeconds: 180,
   redactSensitiveDataBeforeAI: true, enableAuthorMemory: true, includeAuthorMemoryInAI: true,
   includePersonalityProfileInAI: true, sendFullJournalToChat: false,
@@ -6384,6 +6387,11 @@ export default class DeleometerPlugin extends Plugin {
 
   buildAceStepSongRequest(song: InspirationalSong): AceStepSongRequest {
     const style = (this.settings.aceStepVocalStyle || DEFAULT_SETTINGS.aceStepVocalStyle).trim();
+    const vocalDirection = this.settings.aceStepVocalType === 'male'
+      ? 'Use a clearly masculine adult lead singing voice throughout.'
+      : this.settings.aceStepVocalType === 'non_specific'
+        ? 'Choose an adult lead singing voice that best serves the song.'
+        : 'Use a clearly feminine adult lead singing voice throughout.';
     const duration = Math.round(Math.max(60, Math.min(300,
       Number(this.settings.aceStepDurationSeconds) || DEFAULT_SETTINGS.aceStepDurationSeconds
     )));
@@ -6393,6 +6401,7 @@ export default class DeleometerPlugin extends Plugin {
     return {
       prompt: [
         'Create a complete, polished vocal song—not an instrumental and not spoken word.',
+        vocalDirection,
         style,
         `Emotional direction: ${song.mood}. ${song.rationale}`,
         `Songwriting direction: make the chorus land decisively around the hook “${song.hookLine}”.`,
@@ -8781,6 +8790,11 @@ ${event.kind === 'goal_due'
       this.settings.songAudioEngine = DEFAULT_SETTINGS.songAudioEngine;
     }
     this.settings.aceStepEndpoint = this.settings.aceStepEndpoint?.trim() || DEFAULT_SETTINGS.aceStepEndpoint;
+    if (this.settings.aceStepVocalType !== 'female'
+      && this.settings.aceStepVocalType !== 'male'
+      && this.settings.aceStepVocalType !== 'non_specific') {
+      this.settings.aceStepVocalType = DEFAULT_SETTINGS.aceStepVocalType;
+    }
     this.settings.aceStepVocalStyle = this.settings.aceStepVocalStyle?.trim() || DEFAULT_SETTINGS.aceStepVocalStyle;
     this.settings.aceStepDurationSeconds = Math.round(Math.max(60, Math.min(300,
       Number(this.settings.aceStepDurationSeconds) || DEFAULT_SETTINGS.aceStepDurationSeconds
@@ -11420,6 +11434,19 @@ class DeleometerSettingTab extends PluginSettingTab {
                 button.setDisabled(false);
                 button.setButtonText('Check connection');
               }
+            }));
+
+        new Setting(containerEl)
+          .setName('Lead vocal')
+          .setDesc('Choose the lead singing voice direction. This is a generic vocal characteristic, not an imitation or clone of a particular singer.')
+          .addDropdown((dropdown) => dropdown
+            .addOption('female', 'Female vocal')
+            .addOption('male', 'Male vocal')
+            .addOption('non_specific', 'Let the composer choose')
+            .setValue(this.plugin.settings.aceStepVocalType)
+            .onChange(async (value) => {
+              this.plugin.settings.aceStepVocalType = value as AceStepVocalType;
+              await this.plugin.saveSettings();
             }));
 
         new Setting(containerEl)

@@ -71,6 +71,7 @@ plugin.settings = {
 };
 
 plugin.settings.aceStepVocalStyle = 'Expressive alto lead, art-pop rhythm section, piano, strings, and a decisive chorus.';
+plugin.settings.aceStepVocalType = 'female';
 plugin.settings.aceStepDurationSeconds = 185;
 plugin.settings.aceStepEndpoint = 'http://127.0.0.1:8001';
 const aceStepSongRequest = plugin.buildAceStepSongRequest({
@@ -90,6 +91,7 @@ assert.equal(aceStepSongRequest.bpm, 106, 'ACE-Step should receive the song temp
 assert.equal(aceStepSongRequest.key_scale, 'D Major', 'ACE-Step should receive the intended key and mode');
 assert.equal(aceStepSongRequest.audio_duration, 185, 'ACE-Step should receive the configured full-song duration');
 assert.match(aceStepSongRequest.prompt, /not an instrumental/i, 'ACE-Step should be explicitly asked for vocals');
+assert.match(aceStepSongRequest.prompt, /clearly feminine adult lead singing voice/i, 'ACE-Step should receive the selected female vocal direction');
 assert.match(aceStepSongRequest.prompt, /do not imitate any named artist/i, 'ACE-Step should receive an originality safeguard');
 assert.equal(aceStepSongRequest.use_format, false, 'ACE-Step should preserve the Deleometer lyrics rather than rewrite them');
 const renderedVocalTrack = await plugin.renderAceStepSong({

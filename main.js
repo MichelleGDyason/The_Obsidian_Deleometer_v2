@@ -2624,7 +2624,8 @@ var DEFAULT_SETTINGS = {
   generateInspirationalSong: true,
   songAudioEngine: "instrumental_preview",
   aceStepEndpoint: "http://127.0.0.1:8001",
-  aceStepVocalStyle: "Warm, expressive lead vocal with clear diction; intimate verses that build into a soaring, memorable chorus; contemporary alternative pop with organic drums, piano, bass, guitars, and cinematic strings; dynamic, emotionally committed performance; an original melody that does not imitate any named artist or existing song.",
+  aceStepVocalType: "female",
+  aceStepVocalStyle: "Warm, expressive alto lead with clear diction; intimate verses that build into a soaring, memorable chorus; contemporary alternative pop with organic drums, piano, bass, guitars, and cinematic strings; dynamic, emotionally committed performance; an original melody that does not imitate any named artist or existing song.",
   aceStepDurationSeconds: 180,
   redactSensitiveDataBeforeAI: true,
   enableAuthorMemory: true,
@@ -5877,6 +5878,7 @@ ${preparedJournalContext}`
   }
   buildAceStepSongRequest(song) {
     const style = (this.settings.aceStepVocalStyle || DEFAULT_SETTINGS.aceStepVocalStyle).trim();
+    const vocalDirection = this.settings.aceStepVocalType === "male" ? "Use a clearly masculine adult lead singing voice throughout." : this.settings.aceStepVocalType === "non_specific" ? "Choose an adult lead singing voice that best serves the song." : "Use a clearly feminine adult lead singing voice throughout.";
     const duration = Math.round(Math.max(60, Math.min(
       300,
       Number(this.settings.aceStepDurationSeconds) || DEFAULT_SETTINGS.aceStepDurationSeconds
@@ -5887,6 +5889,7 @@ ${preparedJournalContext}`
     return {
       prompt: [
         "Create a complete, polished vocal song\u2014not an instrumental and not spoken word.",
+        vocalDirection,
         style,
         `Emotional direction: ${song.mood}. ${song.rationale}`,
         `Songwriting direction: make the chorus land decisively around the hook \u201C${song.hookLine}\u201D.`,
@@ -7868,6 +7871,9 @@ ${goal.description}
       this.settings.songAudioEngine = DEFAULT_SETTINGS.songAudioEngine;
     }
     this.settings.aceStepEndpoint = ((_e = this.settings.aceStepEndpoint) == null ? void 0 : _e.trim()) || DEFAULT_SETTINGS.aceStepEndpoint;
+    if (this.settings.aceStepVocalType !== "female" && this.settings.aceStepVocalType !== "male" && this.settings.aceStepVocalType !== "non_specific") {
+      this.settings.aceStepVocalType = DEFAULT_SETTINGS.aceStepVocalType;
+    }
     this.settings.aceStepVocalStyle = ((_f = this.settings.aceStepVocalStyle) == null ? void 0 : _f.trim()) || DEFAULT_SETTINGS.aceStepVocalStyle;
     this.settings.aceStepDurationSeconds = Math.round(Math.max(60, Math.min(
       300,
@@ -10225,6 +10231,10 @@ var DeleometerSettingTab = class extends import_obsidian.PluginSettingTab {
             button.setDisabled(false);
             button.setButtonText("Check connection");
           }
+        }));
+        new import_obsidian.Setting(containerEl).setName("Lead vocal").setDesc("Choose the lead singing voice direction. This is a generic vocal characteristic, not an imitation or clone of a particular singer.").addDropdown((dropdown) => dropdown.addOption("female", "Female vocal").addOption("male", "Male vocal").addOption("non_specific", "Let the composer choose").setValue(this.plugin.settings.aceStepVocalType).onChange(async (value) => {
+          this.plugin.settings.aceStepVocalType = value;
+          await this.plugin.saveSettings();
         }));
         new import_obsidian.Setting(containerEl).setName("Vocal and production direction").setDesc("Describe the voice, genre, instrumentation, intensity, and production. Keep it generic: do not name or imitate a living singer or an existing song.").addTextArea((text) => {
           text.inputEl.rows = 5;
