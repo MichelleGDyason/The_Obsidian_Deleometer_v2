@@ -7,7 +7,7 @@ There's more to life than what psychiatry knows about.
 Active repository:
 [github.com/MichelleGDyason/The_Obsidian_Deleometer_v2](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2)
 
-Current release: [1.0.11](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2/releases/tag/1.0.11)
+Current release: [1.0.17](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2/releases/tag/1.0.17)
 
 ## Safety and Interpretation
 
