@@ -5851,7 +5851,6 @@ ${preparedJournalContext}`
     return new URL(path.replace(/^\/+/, ""), `${this.getConfiguredAceStepEndpoint()}/`).toString();
   }
   async requestAceStepJson(path, init = {}) {
-    var _a, _b;
     if (import_obsidian.Platform.isMobileApp) {
       throw new Error("Local ACE-Step vocal rendering is available only in desktop Obsidian.");
     }
@@ -5870,11 +5869,15 @@ ${preparedJournalContext}`
     } catch (error) {
       throw new Error(`Could not reach the local ACE-Step vocal engine: ${this.getErrorMessage(error)}`);
     }
+    const jsonData = response.json;
     if (response.status >= 400) {
-      const data = (_a = response.json) != null ? _a : response.text;
+      const data = jsonData != null ? jsonData : response.text;
       throw new Error(this.extractRemoteErrorMessage(data, `ACE-Step returned HTTP ${response.status}.`));
     }
-    return (_b = response.json) != null ? _b : response.text ? JSON.parse(response.text) : null;
+    if (jsonData !== null && jsonData !== void 0) return jsonData;
+    if (!response.text) return null;
+    const parsedText = JSON.parse(response.text);
+    return parsedText;
   }
   buildAceStepSongRequest(song) {
     const style = (this.settings.aceStepVocalStyle || DEFAULT_SETTINGS.aceStepVocalStyle).trim();

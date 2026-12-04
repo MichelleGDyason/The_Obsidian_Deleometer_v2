@@ -6378,11 +6378,15 @@ export default class DeleometerPlugin extends Plugin {
     } catch (error) {
       throw new Error(`Could not reach the local ACE-Step vocal engine: ${this.getErrorMessage(error)}`);
     }
+    const jsonData: unknown = response.json;
     if (response.status >= 400) {
-      const data = response.json ?? response.text;
+      const data: unknown = jsonData ?? response.text;
       throw new Error(this.extractRemoteErrorMessage(data, `ACE-Step returned HTTP ${response.status}.`));
     }
-    return response.json ?? (response.text ? JSON.parse(response.text) : null);
+    if (jsonData !== null && jsonData !== undefined) return jsonData;
+    if (!response.text) return null;
+    const parsedText: unknown = JSON.parse(response.text);
+    return parsedText;
   }
 
   buildAceStepSongRequest(song: InspirationalSong): AceStepSongRequest {
