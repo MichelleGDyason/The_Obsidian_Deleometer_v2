@@ -144,6 +144,8 @@ The built-in audio renderer is intentionally small and fast, so it produces an i
 4. Set `Song audio engine` to `ACE-Step local vocals (free)`.
 5. Use `Check connection`, then customise the vocal and production direction if desired.
 
+On macOS, [Start ACE-Step for The Deleometer.command](Start%20ACE-Step%20for%20The%20Deleometer.command) is provided as a double-click launcher for an installation under `~/Library/Application Support/The Deleometer/ACE-Step-1.5/ACE-Step-1.5`. Keep its Terminal window open while rendering songs, and press Control-C in that window to stop the engine. Advanced users can point it at another installation by setting `DELEOMETER_ACE_STEP_DIR`.
+
 The Deleometer sends ACE-Step the complete lyrics, vocal/production direction, tempo, key, and target length, waits for local generation to finish, and saves the resulting WAV beside the song in the vault. No per-song subscription is required. Local generation still uses disk space, memory, processing time, and electricity.
 
 The result should be treated as a strong vocal production draft, not automatically as a finished commercial master. Before distributing it, check the arrangement and vocal for defects, master and loudness-check the WAV, verify that it does not sound confusingly similar to an existing song or performer, and follow the distributor's rules on AI-generated music. The default prompt explicitly asks for an original vocal identity and refuses named-artist imitation.
