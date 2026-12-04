@@ -4,6 +4,7 @@ import Module from 'node:module';
 
 class ObsidianStubClass {}
 
+const aceStepRequests = [];
 const originalLoad = Module._load;
 Module._load = function loadWithObsidianStub(request, parent, isMain) {
   if (request === 'obsidian') {
@@ -22,7 +23,34 @@ Module._load = function loadWithObsidianStub(request, parent, isMain) {
       TFolder: ObsidianStubClass,
       Platform: { isMobileApp: false },
       parseYaml: () => ({}),
-      requestUrl: async () => ({ status: 200, headers: {}, json: {}, text: '' })
+      requestUrl: async (options) => {
+        aceStepRequests.push(options);
+        if (options.url.endsWith('/release_task')) {
+          return { status: 200, headers: {}, json: { data: { task_id: 'test-vocal-task' } }, text: '', arrayBuffer: new ArrayBuffer(0) };
+        }
+        if (options.url.endsWith('/query_result')) {
+          return {
+            status: 200,
+            headers: {},
+            json: {
+              data: [{
+                task_id: 'test-vocal-task',
+                status: 1,
+                result: JSON.stringify([{ file: '/v1/audio?path=%2Ftmp%2Ftest-vocal.wav' }])
+              }]
+            },
+            text: '',
+            arrayBuffer: new ArrayBuffer(0)
+          };
+        }
+        if (options.url.includes('/v1/audio?')) {
+          return { status: 200, headers: {}, json: null, text: '', arrayBuffer: new Uint8Array([82, 73, 70, 70]).buffer };
+        }
+        if (options.url.endsWith('/health')) {
+          return { status: 200, headers: {}, json: { data: { status: 'ok', service: 'ACE-Step API', version: '1.0' } }, text: '', arrayBuffer: new ArrayBuffer(0) };
+        }
+        return { status: 200, headers: {}, json: {}, text: '', arrayBuffer: new ArrayBuffer(0) };
+      }
     };
   }
   return originalLoad.call(this, request, parent, isMain);
@@ -41,6 +69,45 @@ plugin.settings = {
   ],
   outputLanguage: 'english'
 };
+
+plugin.settings.aceStepVocalStyle = 'Expressive alto lead, art-pop rhythm section, piano, strings, and a decisive chorus.';
+plugin.settings.aceStepDurationSeconds = 185;
+plugin.settings.aceStepEndpoint = 'http://127.0.0.1:8001';
+const aceStepSongRequest = plugin.buildAceStepSongRequest({
+  title: 'Open the Eastern Window',
+  rationale: 'Turns the journal entry into a movement from hesitation toward chosen action.',
+  mood: 'determined, luminous, and tender',
+  tempoBpm: 106,
+  keyCenter: 'D',
+  scaleMode: 'major',
+  chordProgression: ['D', 'A', 'Bm', 'G'],
+  motifDegrees: [1, 3, 5, 6],
+  hookLine: 'Open the eastern window',
+  lyrics: '[Verse 1]\nThe room is learning morning\n\n[Chorus]\nOpen the eastern window'
+});
+assert.equal(aceStepSongRequest.lyrics.includes('[Chorus]'), true, 'ACE-Step should receive the complete sectioned lyrics');
+assert.equal(aceStepSongRequest.bpm, 106, 'ACE-Step should receive the song tempo');
+assert.equal(aceStepSongRequest.key_scale, 'D Major', 'ACE-Step should receive the intended key and mode');
+assert.equal(aceStepSongRequest.audio_duration, 185, 'ACE-Step should receive the configured full-song duration');
+assert.match(aceStepSongRequest.prompt, /not an instrumental/i, 'ACE-Step should be explicitly asked for vocals');
+assert.match(aceStepSongRequest.prompt, /do not imitate any named artist/i, 'ACE-Step should receive an originality safeguard');
+assert.equal(aceStepSongRequest.use_format, false, 'ACE-Step should preserve the Deleometer lyrics rather than rewrite them');
+const renderedVocalTrack = await plugin.renderAceStepSong({
+  title: 'Open the Eastern Window',
+  rationale: 'Turns the journal entry into a movement from hesitation toward chosen action.',
+  mood: 'determined, luminous, and tender',
+  tempoBpm: 106,
+  keyCenter: 'D',
+  scaleMode: 'major',
+  chordProgression: ['D', 'A', 'Bm', 'G'],
+  motifDegrees: [1, 3, 5, 6],
+  hookLine: 'Open the eastern window',
+  lyrics: '[Verse 1]\nThe room is learning morning\n\n[Chorus]\nOpen the eastern window'
+});
+assert.equal(renderedVocalTrack.byteLength, 4, 'ACE-Step should download the completed vocal WAV');
+assert.ok(aceStepRequests.some((request) => request.url.endsWith('/release_task')), 'ACE-Step should submit a generation task');
+assert.ok(aceStepRequests.some((request) => request.url.endsWith('/query_result')), 'ACE-Step should poll the generation task');
+assert.ok(aceStepRequests.some((request) => request.url.includes('/v1/audio?')), 'ACE-Step should fetch the generated WAV');
 
 let capturedProtocolRequest = null;
 plugin.hasAIProviderConfigured = () => true;

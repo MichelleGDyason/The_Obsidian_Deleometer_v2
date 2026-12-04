@@ -19,7 +19,7 @@ If you use OpenAI mode, your OpenAI API key is hidden in the settings screen, bu
 
 ## Security and Privacy
 
-The Deleometer is an Obsidian plugin, not a sealed or encrypted vault. AI features send the relevant journal, chat, goal, author memory, and analysis context to the AI provider selected in settings. OpenAI mode sends context to OpenAI. Local Ollama mode sends context only to the configured local endpoint and does not silently fall back to OpenAI. The settings include privacy controls for redacting common sensitive details before AI calls, keeping author memory local, excluding the personality profile from prompts, clearing stored author memory, clearing the API key, avoiding full-journal context in perspective chat, and checking the local Ollama model library for changes.
+The Deleometer is an Obsidian plugin, not a sealed or encrypted vault. AI features send the relevant journal, chat, goal, author memory, and analysis context to the AI provider selected in settings. OpenAI mode sends context to OpenAI. Local Ollama mode sends context only to the configured local endpoint and does not silently fall back to OpenAI. If the optional ACE-Step vocal engine is selected, the generated song brief and lyrics are sent to its configured endpoint; the default `127.0.0.1` endpoint stays on the same computer. The settings include privacy controls for redacting common sensitive details before AI calls, keeping author memory local, excluding the personality profile from prompts, clearing stored author memory, clearing the API key, avoiding full-journal context in perspective chat, and checking the local Ollama model library for changes.
 
 Saved analyses, chats, goals, author memory, and plugin settings are stored locally as Obsidian data or Markdown. The Deleometer does not encrypt those files. Anyone with access to the vault, backups, sync provider, device account, or another sufficiently powerful Obsidian plugin may be able to read them. Install the plugin only from the MichelleGDyason GitHub repository or the official Obsidian community plugin listing when available, and treat BRAT beta releases as development builds.
 
@@ -58,6 +58,7 @@ The plugin keeps an author memory summary so later analyses can respond as part 
 - Obsidian `1.7.2` or later
 - either an OpenAI API key or a local Ollama installation with a downloaded model
 - desktop Obsidian is recommended for the full workflow; OpenAI mode works on mobile, while local Ollama mode is desktop-only
+- optional: ACE-Step 1.5 running locally for complete sung tracks; without it, The Deleometer can still save lyrics and make its small instrumental preview
 
 ## Installation
 
@@ -132,6 +133,20 @@ Local Ollama models are local files. They do not come bundled with The Deleomete
 The Deleometer records the selected model digest and local model library signature, and shows a notice when your local Ollama model library changes. Use `Find installed models` again after pulling or replacing local models.
 
 The settings screen also shows an approximate cost estimate based on how many analysis lenses are selected. OpenAI mode estimates API spend using gpt-4o-mini token pricing. Local Ollama mode has no OpenAI/API cost, but the user pays in local model download size, disk space, battery, CPU/GPU use, and slower runtime depending on the computer and model.
+
+### Free Local Vocal Songs
+
+The built-in audio renderer is intentionally small and fast, so it produces an instrumental preview rather than a convincing singer. For a complete song with a sung lead vocal, The Deleometer can use the free, open-source [ACE-Step 1.5](https://github.com/ACE-Music/ACE-Step-1.5) engine on a desktop computer.
+
+1. Install ACE-Step 1.5 from its official repository. Its core models require about 10 GB of disk space.
+2. Start the ACE-Step REST API, normally at `http://127.0.0.1:8001`.
+3. In The Deleometer settings, turn on `Generate inspirational song`.
+4. Set `Song audio engine` to `ACE-Step local vocals (free)`.
+5. Use `Check connection`, then customise the vocal and production direction if desired.
+
+The Deleometer sends ACE-Step the complete lyrics, vocal/production direction, tempo, key, and target length, waits for local generation to finish, and saves the resulting WAV beside the song in the vault. No per-song subscription is required. Local generation still uses disk space, memory, processing time, and electricity.
+
+The result should be treated as a strong vocal production draft, not automatically as a finished commercial master. Before distributing it, check the arrangement and vocal for defects, master and loudness-check the WAV, verify that it does not sound confusingly similar to an existing song or performer, and follow the distributor's rules on AI-generated music. The default prompt explicitly asks for an original vocal identity and refuses named-artist imitation.
 
 ## Basic Workflow
 

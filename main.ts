@@ -2452,6 +2452,25 @@ interface InspirationalSong {
   lyrics: string;
   audioFilePath?: string;
 }
+type SongAudioEngine = 'instrumental_preview' | 'ace_step';
+interface AceStepSongRequest {
+  prompt: string;
+  lyrics: string;
+  thinking: boolean;
+  vocal_language: string;
+  audio_format: 'wav';
+  model: string;
+  task_type: 'text2music';
+  bpm: number;
+  key_scale: string;
+  time_signature: '4';
+  audio_duration: number;
+  batch_size: 1;
+  use_random_seed: boolean;
+  use_format: boolean;
+  use_cot_caption: boolean;
+  use_cot_language: boolean;
+}
 type SongTimbre = 'warm' | 'pluck' | 'bell' | 'air' | 'reed' | 'bass';
 interface ParsedSongChord {
   root: string;
@@ -2535,6 +2554,10 @@ interface DeleometerSettings {
   fullCalendarFolder: string;
   autoSyncGoalsToFullCalendar: boolean;
   generateInspirationalSong: boolean;
+  songAudioEngine: SongAudioEngine;
+  aceStepEndpoint: string;
+  aceStepVocalStyle: string;
+  aceStepDurationSeconds: number;
   redactSensitiveDataBeforeAI: boolean;
   enableAuthorMemory: boolean;
   includeAuthorMemoryInAI: boolean;
@@ -2564,6 +2587,10 @@ const DEFAULT_SETTINGS: DeleometerSettings = {
   journalFolder: 'Deleometer/Journal', goalsFolder: 'Deleometer/Goals',
   milestonesFolder: 'Deleometer/Milestones', songsFolder: 'Deleometer/Songs', chatsFolder: 'Deleometer/Chats', fullCalendarFolder: 'Deleometer/Calendar', autoSyncGoalsToFullCalendar: true,
   generateInspirationalSong: true,
+  songAudioEngine: 'instrumental_preview',
+  aceStepEndpoint: 'http://127.0.0.1:8001',
+  aceStepVocalStyle: 'Warm, expressive lead vocal with clear diction; intimate verses that build into a soaring, memorable chorus; contemporary alternative pop with organic drums, piano, bass, guitars, and cinematic strings; dynamic, emotionally committed performance; an original melody that does not imitate any named artist or existing song.',
+  aceStepDurationSeconds: 180,
   redactSensitiveDataBeforeAI: true, enableAuthorMemory: true, includeAuthorMemoryInAI: true,
   includePersonalityProfileInAI: true, sendFullJournalToChat: false,
   selectedPerspectives: getChronologicalPerspectiveKeys(), zpdLevel: 'tertiary_year_2', outputLanguage: 'english', dictionaryMode: 'engage',
@@ -2580,6 +2607,7 @@ const RECOMMENDED_LOCAL_MODELS: Record<string, string> = {
   'gemma2': 'Compact general-purpose model'
 };
 const OLLAMA_DOWNLOAD_URL = 'https://ollama.com/download';
+const ACE_STEP_DOWNLOAD_URL = 'https://github.com/ACE-Music/ACE-Step-1.5';
 const OPENAI_CHAT_COMPLETIONS_URL = 'https://api.openai.com/v1/chat/completions';
 const GPT_4O_MINI_INPUT_USD_PER_1M = 0.15;
 const GPT_4O_MINI_OUTPUT_USD_PER_1M = 0.60;
@@ -6308,6 +6336,161 @@ export default class DeleometerPlugin extends Plugin {
     return `OpenAI estimate for ${selectedPerspectiveCount} selected lenses across ${selectedGroupCount} groups: roughly ${this.formatUsdRange(lowerOpenAICost, upperOpenAICost)} per full analysis on gpt-4o-mini pricing ($${GPT_4O_MINI_INPUT_USD_PER_1M}/1M input tokens, $${GPT_4O_MINI_OUTPUT_USD_PER_1M}/1M output tokens). Actual cost varies with journal length, retries, generated goals/songs, and model pricing.`;
   }
 
+  getConfiguredAceStepEndpoint(): string {
+    const endpoint = (this.settings.aceStepEndpoint || DEFAULT_SETTINGS.aceStepEndpoint).trim();
+    let url: URL;
+    try {
+      url = new URL(endpoint);
+    } catch {
+      throw new Error('The ACE-Step endpoint must be a valid http:// or https:// URL.');
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      throw new Error('The ACE-Step endpoint must use http:// or https://.');
+    }
+    url.hash = '';
+    url.search = '';
+    return url.toString().replace(/\/+$/, '');
+  }
+
+  buildAceStepApiUrl(path: string): string {
+    return new URL(path.replace(/^\/+/, ''), `${this.getConfiguredAceStepEndpoint()}/`).toString();
+  }
+
+  async requestAceStepJson(path: string, init: RequestInit = {}): Promise<unknown> {
+    if (Platform.isMobileApp) {
+      throw new Error('Local ACE-Step vocal rendering is available only in desktop Obsidian.');
+    }
+    let response: Awaited<ReturnType<typeof requestUrl>>;
+    try {
+      response = await requestUrl({
+        url: this.buildAceStepApiUrl(path),
+        method: init.method || 'GET',
+        headers: {
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...((init.headers as Record<string, string> | undefined) || {})
+        },
+        body: typeof init.body === 'string' ? init.body : undefined,
+        throw: false
+      });
+    } catch (error) {
+      throw new Error(`Could not reach the local ACE-Step vocal engine: ${this.getErrorMessage(error)}`);
+    }
+    if (response.status >= 400) {
+      const data = response.json ?? response.text;
+      throw new Error(this.extractRemoteErrorMessage(data, `ACE-Step returned HTTP ${response.status}.`));
+    }
+    return response.json ?? (response.text ? JSON.parse(response.text) : null);
+  }
+
+  buildAceStepSongRequest(song: InspirationalSong): AceStepSongRequest {
+    const style = (this.settings.aceStepVocalStyle || DEFAULT_SETTINGS.aceStepVocalStyle).trim();
+    const duration = Math.round(Math.max(60, Math.min(300,
+      Number(this.settings.aceStepDurationSeconds) || DEFAULT_SETTINGS.aceStepDurationSeconds
+    )));
+    const tempo = Math.round(Math.max(30, Math.min(300, Number(song.tempoBpm) || 100)));
+    const scaleLabel = song.scaleMode === 'minor' ? 'Minor' : 'Major';
+    const progression = song.chordProgression.filter(Boolean).join(' - ');
+    return {
+      prompt: [
+        'Create a complete, polished vocal song—not an instrumental and not spoken word.',
+        style,
+        `Emotional direction: ${song.mood}. ${song.rationale}`,
+        `Songwriting direction: make the chorus land decisively around the hook “${song.hookLine}”.`,
+        progression ? `Harmonic direction: ${progression}.` : '',
+        'Use the supplied lyrics as written, preserve their section labels, and sing every section naturally.',
+        'Give the track a clear opening, dynamic development, contrasting sections, a memorable chorus, and a resolved ending.',
+        'The melody, vocal identity, arrangement, and production must be original. Do not imitate any named artist, singer, or existing recording.'
+      ].filter(Boolean).join(' '),
+      lyrics: song.lyrics.trim(),
+      thinking: true,
+      vocal_language: 'en',
+      audio_format: 'wav',
+      model: 'acestep-v15-turbo',
+      task_type: 'text2music',
+      bpm: tempo,
+      key_scale: `${song.keyCenter} ${scaleLabel}`,
+      time_signature: '4',
+      audio_duration: duration,
+      batch_size: 1,
+      use_random_seed: true,
+      use_format: false,
+      use_cot_caption: true,
+      use_cot_language: false
+    };
+  }
+
+  async checkAceStepConnection(): Promise<string> {
+    const response = await this.requestAceStepJson('/health') as {
+      data?: { status?: string; service?: string; version?: string };
+    };
+    if (response?.data?.status !== 'ok') {
+      throw new Error('ACE-Step responded, but its health check did not report ready.');
+    }
+    return [response.data.service || 'ACE-Step API', response.data.version ? `v${response.data.version}` : '']
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  async renderAceStepSong(song: InspirationalSong): Promise<ArrayBuffer> {
+    const released = await this.requestAceStepJson('/release_task', {
+      method: 'POST',
+      body: JSON.stringify(this.buildAceStepSongRequest(song))
+    }) as { data?: { task_id?: string }; error?: string | null };
+    const taskId = released?.data?.task_id?.trim();
+    if (!taskId) {
+      throw new Error(released?.error || 'ACE-Step did not return a generation task ID.');
+    }
+
+    for (let attempt = 0; attempt < 480; attempt += 1) {
+      if (attempt > 0) await new Promise<void>((resolve) => window.setTimeout(resolve, 2500));
+      const queried = await this.requestAceStepJson('/query_result', {
+        method: 'POST',
+        body: JSON.stringify({ task_id_list: [taskId] })
+      }) as {
+        data?: Array<{ task_id?: string; status?: number; result?: string | unknown[]; error?: string }>;
+        error?: string | null;
+      };
+      const task = queried?.data?.find((candidate) => candidate.task_id === taskId) || queried?.data?.[0];
+      if (!task || task.status === 0 || typeof task.status === 'undefined') continue;
+      if (task.status === 2) {
+        throw new Error(task.error || queried.error || 'ACE-Step could not generate this vocal track.');
+      }
+      if (task.status !== 1) continue;
+
+      let results: unknown = task.result;
+      if (typeof results === 'string') {
+        try {
+          results = JSON.parse(results);
+        } catch {
+          throw new Error('ACE-Step completed the track but returned an unreadable result.');
+        }
+      }
+      const firstResult = Array.isArray(results) ? results[0] as { file?: unknown } | undefined : undefined;
+      const audioPath = typeof firstResult?.file === 'string' ? firstResult.file.trim() : '';
+      if (!audioPath) throw new Error('ACE-Step completed the track but returned no audio file.');
+
+      const endpoint = new URL(`${this.getConfiguredAceStepEndpoint()}/`);
+      const audioUrl = new URL(audioPath, endpoint);
+      if (audioUrl.origin !== endpoint.origin) {
+        throw new Error('ACE-Step returned an audio URL outside the configured local service.');
+      }
+      const audioResponse = await requestUrl({ url: audioUrl.toString(), method: 'GET', throw: false });
+      if (audioResponse.status >= 400 || !audioResponse.arrayBuffer?.byteLength) {
+        throw new Error(`ACE-Step generated the track, but its WAV download failed (HTTP ${audioResponse.status}).`);
+      }
+      return audioResponse.arrayBuffer;
+    }
+    throw new Error('ACE-Step vocal rendering timed out after 20 minutes. The task may still be visible in ACE-Step.');
+  }
+
+  async renderSongAudio(song: InspirationalSong): Promise<ArrayBuffer> {
+    if (this.settings.songAudioEngine === 'ace_step') {
+      new Notice('Rendering the complete vocal song locally with ACE-Step. This can take several minutes.', 10000);
+      return this.renderAceStepSong(song);
+    }
+    return this.renderInspirationalSongWav(song);
+  }
+
   getSongFolderPath(sourceFilePath: string): string {
     const baseName = this.sanitizeFileNamePart(this.getFileDisplayName(sourceFilePath) || 'journal');
     return `${this.settings.songsFolder}/${baseName}`;
@@ -6324,8 +6507,9 @@ export default class DeleometerPlugin extends Plugin {
     await this.ensureFolder(this.settings.songsFolder);
     await this.ensureFolder(this.getSongFolderPath(sourceFile.path));
     const filePath = this.getSongFilePath(sourceFile.path, song.title);
-    const audioBuffer = this.renderInspirationalSongWav(song);
     const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (song.audioFilePath === filePath && existing instanceof TFile) return;
+    const audioBuffer = await this.renderSongAudio(song);
 
     if (existing instanceof TFile) {
       await this.app.vault.modifyBinary(existing, audioBuffer);
@@ -6341,8 +6525,9 @@ export default class DeleometerPlugin extends Plugin {
     await this.ensureFolder(this.settings.songsFolder);
     await this.ensureFolder(this.getSongFolderPath(sourceFile.path));
     const filePath = this.getSongFilePath(sourceFile.path, `${perspectiveTitle} - ${song.title}`);
-    const audioBuffer = this.renderInspirationalSongWav(song);
     const existing = this.app.vault.getAbstractFileByPath(filePath);
+    if (song.audioFilePath === filePath && existing instanceof TFile) return;
+    const audioBuffer = await this.renderSongAudio(song);
 
     if (existing instanceof TFile) {
       await this.app.vault.modifyBinary(existing, audioBuffer);
@@ -8592,6 +8777,14 @@ ${event.kind === 'goal_due'
     this.settings.generateInspirationalSong = typeof this.settings.generateInspirationalSong === 'boolean'
       ? this.settings.generateInspirationalSong
       : DEFAULT_SETTINGS.generateInspirationalSong;
+    if (this.settings.songAudioEngine !== 'instrumental_preview' && this.settings.songAudioEngine !== 'ace_step') {
+      this.settings.songAudioEngine = DEFAULT_SETTINGS.songAudioEngine;
+    }
+    this.settings.aceStepEndpoint = this.settings.aceStepEndpoint?.trim() || DEFAULT_SETTINGS.aceStepEndpoint;
+    this.settings.aceStepVocalStyle = this.settings.aceStepVocalStyle?.trim() || DEFAULT_SETTINGS.aceStepVocalStyle;
+    this.settings.aceStepDurationSeconds = Math.round(Math.max(60, Math.min(300,
+      Number(this.settings.aceStepDurationSeconds) || DEFAULT_SETTINGS.aceStepDurationSeconds
+    )));
     const perspectiveKeys = getChronologicalPerspectiveKeys();
     if (!Array.isArray(this.settings.selectedPerspectives) || this.settings.selectedPerspectives.length === 0) {
       this.settings.selectedPerspectives = perspectiveKeys;
@@ -11166,7 +11359,7 @@ class DeleometerSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Generate inspirational song')
-      .setDesc('After philosophy re-accumulation, generate an original song grounded in the journal and its readings, with lyrics and a newly synthesized local audio preview whose key, melody, rhythm, arrangement, and timbre belong to that song. Individual perspective cards also offer their own song buttons.')
+      .setDesc('After philosophy re-accumulation, write an original song grounded in the journal and its readings. Choose below between the small instrumental preview and a complete locally generated vocal track. Individual perspective cards also offer their own song buttons.')
       .addToggle((toggle) => toggle
         .setValue(this.plugin.settings.generateInspirationalSong)
         .onChange(async (value) => {
@@ -11174,6 +11367,98 @@ class DeleometerSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
           this.refreshSettings();
         }));
+
+    if (this.plugin.settings.generateInspirationalSong) {
+      new Setting(containerEl)
+        .setName('Song audio engine')
+        .setDesc('The built-in preview is quick and instrumental. ACE-Step 1.5 is a separate, free local music model that can sing the full lyrics and produce a complete arrangement on a desktop Mac or PC.')
+        .addDropdown((dropdown) => dropdown
+          .addOption('instrumental_preview', 'Built-in instrumental preview')
+          .addOption('ace_step', 'ACE-Step local vocals (free)')
+          .setValue(this.plugin.settings.songAudioEngine)
+          .onChange(async (value) => {
+            this.plugin.settings.songAudioEngine = value as SongAudioEngine;
+            await this.plugin.saveSettings();
+            this.refreshSettings();
+          }));
+
+      if (this.plugin.settings.songAudioEngine === 'ace_step') {
+        const aceStepLinkFragment = createFragment();
+        aceStepLinkFragment.appendText('ACE-Step runs on your own computer with no per-song fee. It is a large, separate download (the core models use about 10 GB). ');
+        const aceStepLink = aceStepLinkFragment.createEl('a', {
+          text: 'Open the official installer and instructions',
+          href: ACE_STEP_DOWNLOAD_URL
+        });
+        aceStepLink.setAttr('target', '_blank');
+        aceStepLink.setAttr('rel', 'noopener');
+        aceStepLinkFragment.appendText('. Start its API server before asking The Deleometer to render a vocal track.');
+        new Setting(containerEl)
+          .setName('Install the free vocal engine')
+          .setDesc(aceStepLinkFragment);
+
+        new Setting(containerEl)
+          .setName('ACE-Step endpoint')
+          .setDesc('The default loopback address keeps the song brief and lyrics on this computer. Only change it if you deliberately run ACE-Step elsewhere.')
+          .addText((text) => text
+            .setPlaceholder(DEFAULT_SETTINGS.aceStepEndpoint)
+            .setValue(this.plugin.settings.aceStepEndpoint)
+            .onChange(async (value) => {
+              this.plugin.settings.aceStepEndpoint = value.trim() || DEFAULT_SETTINGS.aceStepEndpoint;
+              await this.plugin.saveSettings();
+            }))
+          .addButton((button) => button
+            .setButtonText('Check connection')
+            .onClick(async () => {
+              button.setDisabled(true);
+              button.setButtonText('Checking...');
+              try {
+                const service = await this.plugin.checkAceStepConnection();
+                new Notice(`${service} is ready for local vocal songs.`);
+              } catch (error) {
+                new Notice(this.plugin.getAIErrorMessage(error, 'Could not connect to ACE-Step'), 12000);
+              } finally {
+                button.setDisabled(false);
+                button.setButtonText('Check connection');
+              }
+            }));
+
+        new Setting(containerEl)
+          .setName('Vocal and production direction')
+          .setDesc('Describe the voice, genre, instrumentation, intensity, and production. Keep it generic: do not name or imitate a living singer or an existing song.')
+          .addTextArea((text) => {
+            text.inputEl.rows = 5;
+            text
+              .setPlaceholder(DEFAULT_SETTINGS.aceStepVocalStyle)
+              .setValue(this.plugin.settings.aceStepVocalStyle)
+              .onChange(async (value) => {
+                this.plugin.settings.aceStepVocalStyle = value.trim() || DEFAULT_SETTINGS.aceStepVocalStyle;
+                await this.plugin.saveSettings();
+              });
+          });
+
+        new Setting(containerEl)
+          .setName('Full song length')
+          .setDesc('Target duration in seconds, from 60 to 300. Three minutes is a useful starting point for a complete song.')
+          .addText((text) => {
+            text.inputEl.type = 'number';
+            text.inputEl.min = '60';
+            text.inputEl.max = '300';
+            text.inputEl.step = '5';
+            text
+              .setValue(String(this.plugin.settings.aceStepDurationSeconds))
+              .onChange(async (value) => {
+                const parsed = Number(value);
+                if (!Number.isFinite(parsed)) return;
+                this.plugin.settings.aceStepDurationSeconds = Math.round(Math.max(60, Math.min(300, parsed)));
+                await this.plugin.saveSettings();
+              });
+          });
+
+        new Setting(containerEl)
+          .setName('Originality and release check')
+          .setDesc('Local generation removes a subscription fee, not copyright responsibility. Before distribution, listen for accidental similarity, avoid artist imitation prompts, keep a record of your prompt and lyrics, disclose AI involvement where required, and master and loudness-check the exported WAV.');
+      }
+    }
 
     new Setting(containerEl)
       .setName('Journal folder')
