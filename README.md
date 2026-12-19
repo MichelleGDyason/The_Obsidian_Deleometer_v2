@@ -7,7 +7,7 @@ There's more to life than what psychiatry knows about.
 Active repository:
 [github.com/MichelleGDyason/The_Obsidian_Deleometer_v2](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2)
 
-Current release: [1.0.17](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2/releases/tag/1.0.17)
+Current release: [1.0.18](https://github.com/MichelleGDyason/The_Obsidian_Deleometer_v2/releases/tag/1.0.18)
 
 ## Safety and Interpretation
 
@@ -132,7 +132,7 @@ Local Ollama models are local files. They do not come bundled with The Deleomete
 
 The Deleometer records the selected model digest and local model library signature, and shows a notice when your local Ollama model library changes. Use `Find installed models` again after pulling or replacing local models.
 
-The settings screen also shows an approximate cost estimate based on how many analysis lenses are selected. OpenAI mode estimates API spend using gpt-4o-mini token pricing. Local Ollama mode has no OpenAI/API cost, but the user pays in local model download size, disk space, battery, CPU/GPU use, and slower runtime depending on the computer and model.
+The settings screen also shows an approximate cost estimate based on how many analysis lenses are selected. OpenAI mode estimates API spend using GPT-6 Luna token pricing. Local Ollama mode has no OpenAI/API cost, but the user pays in local model download size, disk space, battery, CPU/GPU use, and slower runtime depending on the computer and model.
 
 ### Free Local Vocal Songs
 

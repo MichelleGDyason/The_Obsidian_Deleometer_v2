@@ -2606,7 +2606,7 @@ var DICTIONARY_MODES = {
 var DEFAULT_SETTINGS = {
   aiProvider: "openai",
   openaiApiKey: "",
-  openaiModel: "gpt-4o-mini",
+  openaiModel: "gpt-6-luna",
   localEndpoint: "http://localhost:11434",
   localModel: "llama3.1",
   localModelToInstall: "llama3.1",
@@ -2650,8 +2650,24 @@ var RECOMMENDED_LOCAL_MODELS = {
 var OLLAMA_DOWNLOAD_URL = "https://ollama.com/download";
 var ACE_STEP_DOWNLOAD_URL = "https://github.com/ACE-Music/ACE-Step-1.5";
 var OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
-var GPT_4O_MINI_INPUT_USD_PER_1M = 0.15;
-var GPT_4O_MINI_OUTPUT_USD_PER_1M = 0.6;
+var GPT_6_LUNA_INPUT_USD_PER_1M = 0.1;
+var GPT_6_LUNA_OUTPUT_USD_PER_1M = 0.5;
+var RETIRED_OPENAI_MODELS = /* @__PURE__ */ new Set([
+  "gpt-4o",
+  "gpt-4o-2024-05-13",
+  "gpt-4o-2024-08-06",
+  "gpt-4o-2024-11-20",
+  "gpt-4o-mini",
+  "gpt-4o-mini-2024-07-18",
+  "gpt-4.1",
+  "gpt-4.1-2025-04-14",
+  "gpt-4.1-mini",
+  "gpt-4.1-mini-2025-04-14"
+]);
+function normalizeOpenAIModel(value) {
+  const model = value == null ? void 0 : value.trim();
+  return !model || RETIRED_OPENAI_MODELS.has(model) ? DEFAULT_SETTINGS.openaiModel : model;
+}
 var DeleometerPlugin = class extends import_obsidian.Plugin {
   constructor() {
     super(...arguments);
@@ -2887,6 +2903,8 @@ var DeleometerPlugin = class extends import_obsidian.Plugin {
     var _a, _b, _c;
     const apiKey = this.settings.openaiApiKey.trim();
     if (!apiKey) throw new Error(this.getAIProviderSetupNotice());
+    const model = normalizeOpenAIModel(this.settings.openaiModel);
+    const usesGPT6 = model.startsWith("gpt-6");
     const { data } = await this.fetchJson(
       OPENAI_CHAT_COMPLETIONS_URL,
       "openai",
@@ -2898,10 +2916,15 @@ var DeleometerPlugin = class extends import_obsidian.Plugin {
           "Authorization": `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: this.settings.openaiModel || DEFAULT_SETTINGS.openaiModel,
+          model,
           response_format: request.response_format,
-          max_tokens: request.max_tokens,
-          temperature: request.temperature,
+          ...usesGPT6 ? {
+            max_completion_tokens: request.max_tokens,
+            reasoning_effort: "none"
+          } : {
+            max_tokens: request.max_tokens,
+            temperature: request.temperature
+          },
           messages: request.messages
         })
       }
@@ -4750,9 +4773,17 @@ ${content.slice(0, 5e3)}`
     if (stockPatterns.some((pattern) => pattern.test(lyric))) {
       issues.push("it relies on a stock AI-song phrase");
     }
-    const lines = lyric.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).filter((line) => !/^(?:verse|pre-chorus|chorus|refrain|bridge|outro|coda|final chorus)\b/i.test(line));
+    const lines = lyric.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).filter((line) => !/^\[?(?:verse|pre-chorus|chorus|refrain|bridge|outro|coda|final chorus)\b/i.test(line));
     if (lines.length < 14) issues.push("it has too little developed lyric material");
-    const normalizedLines = lines.map((line) => line.toLowerCase().replace(/[^a-z0-9' ]+/g, "").replace(/\s+/g, " ").trim());
+    let isChorus = false;
+    const developingLines = lyric.split(/\r?\n/).map((line) => line.trim()).filter((line) => {
+      if (/^\[?(?:verse|pre-chorus|chorus|refrain|bridge|outro|coda|final chorus)\b/i.test(line)) {
+        isChorus = /^\[?(?:chorus|refrain|final chorus)\b/i.test(line);
+        return false;
+      }
+      return !!line && !isChorus;
+    });
+    const normalizedLines = developingLines.map((line) => line.toLowerCase().replace(/[^a-z0-9' ]+/g, "").replace(/\s+/g, " ").trim());
     const duplicateCount = normalizedLines.length - new Set(normalizedLines).size;
     if (duplicateCount > 3) issues.push("it repeats too many complete lines");
     const firstPersonStarts = lines.filter((line) => /^(?:i|i'm|i’ve|i'll|my)\b/i.test(line)).length;
@@ -4765,8 +4796,8 @@ ${content.slice(0, 5e3)}`
     if (anchors.length >= 3 && groundedAnchors.length < 2) {
       issues.push("it is not grounded in enough distinctive language from the journal entry");
     }
-    if (!/(?:^|\n)\s*(?:chorus|refrain)\b/i.test(lyric)) issues.push("it has no identifiable chorus or refrain");
-    if (!/(?:^|\n)\s*verse\s*(?:1|one)?\b/i.test(lyric)) issues.push("it has no developed verse structure");
+    if (!/(?:^|\n)\s*\[?(?:chorus|refrain)\b/i.test(lyric)) issues.push("it has no identifiable chorus or refrain");
+    if (!/(?:^|\n)\s*\[?verse\s*(?:1|one)?\b/i.test(lyric)) issues.push("it has no developed verse structure");
     return issues;
   }
   async repairInspirationalSong(song, content, philosophicalReaccumulation, qualityIssues) {
@@ -5825,12 +5856,12 @@ ${preparedJournalContext}`
     const upperInputTokens = Math.round(estimatedInputTokens * 1.6);
     const lowerOutputTokens = Math.round(estimatedOutputTokens * 0.7);
     const upperOutputTokens = Math.round(estimatedOutputTokens * 1.6);
-    const lowerOpenAICost = lowerInputTokens / 1e6 * GPT_4O_MINI_INPUT_USD_PER_1M + lowerOutputTokens / 1e6 * GPT_4O_MINI_OUTPUT_USD_PER_1M;
-    const upperOpenAICost = upperInputTokens / 1e6 * GPT_4O_MINI_INPUT_USD_PER_1M + upperOutputTokens / 1e6 * GPT_4O_MINI_OUTPUT_USD_PER_1M;
+    const lowerOpenAICost = lowerInputTokens / 1e6 * GPT_6_LUNA_INPUT_USD_PER_1M + lowerOutputTokens / 1e6 * GPT_6_LUNA_OUTPUT_USD_PER_1M;
+    const upperOpenAICost = upperInputTokens / 1e6 * GPT_6_LUNA_INPUT_USD_PER_1M + upperOutputTokens / 1e6 * GPT_6_LUNA_OUTPUT_USD_PER_1M;
     if (this.settings.aiProvider === "ollama") {
       return `Local Ollama estimate for ${selectedPerspectiveCount} selected lenses across ${selectedGroupCount} groups: $0 OpenAI/API cost. Cost is local instead: model download size, disk space, battery/CPU/GPU use, and slower analysis depending on your computer and chosen model.`;
     }
-    return `OpenAI estimate for ${selectedPerspectiveCount} selected lenses across ${selectedGroupCount} groups: roughly ${this.formatUsdRange(lowerOpenAICost, upperOpenAICost)} per full analysis on gpt-4o-mini pricing ($${GPT_4O_MINI_INPUT_USD_PER_1M}/1M input tokens, $${GPT_4O_MINI_OUTPUT_USD_PER_1M}/1M output tokens). Actual cost varies with journal length, retries, generated goals/songs, and model pricing.`;
+    return `OpenAI estimate for ${selectedPerspectiveCount} selected lenses across ${selectedGroupCount} groups: roughly ${this.formatUsdRange(lowerOpenAICost, upperOpenAICost)} per full analysis on gpt-6-luna pricing ($${GPT_6_LUNA_INPUT_USD_PER_1M}/1M input tokens, $${GPT_6_LUNA_OUTPUT_USD_PER_1M}/1M output tokens). Actual cost varies with journal length, retries, generated goals/songs, and model pricing.`;
   }
   getConfiguredAceStepEndpoint() {
     const endpoint = (this.settings.aceStepEndpoint || DEFAULT_SETTINGS.aceStepEndpoint).trim();
@@ -7830,7 +7861,7 @@ ${goal.description}
     return isGoalType || hasProgress || hasKnownCategory || hasMilestones;
   }
   async loadSettings() {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e;
     const savedData = await this.loadData();
     this.settings = Object.assign({}, DEFAULT_SETTINGS, savedData != null ? savedData : {});
     this.settings.journalFolder = this.normalizeFolderSetting(this.settings.journalFolder, DEFAULT_SETTINGS.journalFolder);
@@ -7842,10 +7873,10 @@ ${goal.description}
     if (this.settings.aiProvider !== "openai" && this.settings.aiProvider !== "ollama") {
       this.settings.aiProvider = DEFAULT_SETTINGS.aiProvider;
     }
-    this.settings.openaiModel = ((_a = this.settings.openaiModel) == null ? void 0 : _a.trim()) || DEFAULT_SETTINGS.openaiModel;
-    this.settings.localEndpoint = ((_b = this.settings.localEndpoint) == null ? void 0 : _b.trim()) || DEFAULT_SETTINGS.localEndpoint;
-    this.settings.localModel = ((_c = this.settings.localModel) == null ? void 0 : _c.trim()) || DEFAULT_SETTINGS.localModel;
-    this.settings.localModelToInstall = ((_d = this.settings.localModelToInstall) == null ? void 0 : _d.trim()) || DEFAULT_SETTINGS.localModelToInstall;
+    this.settings.openaiModel = normalizeOpenAIModel(this.settings.openaiModel);
+    this.settings.localEndpoint = ((_a = this.settings.localEndpoint) == null ? void 0 : _a.trim()) || DEFAULT_SETTINGS.localEndpoint;
+    this.settings.localModel = ((_b = this.settings.localModel) == null ? void 0 : _b.trim()) || DEFAULT_SETTINGS.localModel;
+    this.settings.localModelToInstall = ((_c = this.settings.localModelToInstall) == null ? void 0 : _c.trim()) || DEFAULT_SETTINGS.localModelToInstall;
     this.settings.lastLocalModelNames = Array.isArray(this.settings.lastLocalModelNames) ? this.settings.lastLocalModelNames.filter((value) => typeof value === "string" && !!value.trim()).map((value) => value.trim()) : DEFAULT_SETTINGS.lastLocalModelNames;
     this.settings.lastLocalModelDigest = typeof this.settings.lastLocalModelDigest === "string" ? this.settings.lastLocalModelDigest : DEFAULT_SETTINGS.lastLocalModelDigest;
     this.settings.lastLocalModelLibrarySignature = typeof this.settings.lastLocalModelLibrarySignature === "string" ? this.settings.lastLocalModelLibrarySignature : DEFAULT_SETTINGS.lastLocalModelLibrarySignature;
@@ -7873,11 +7904,11 @@ ${goal.description}
     if (this.settings.songAudioEngine !== "instrumental_preview" && this.settings.songAudioEngine !== "ace_step") {
       this.settings.songAudioEngine = DEFAULT_SETTINGS.songAudioEngine;
     }
-    this.settings.aceStepEndpoint = ((_e = this.settings.aceStepEndpoint) == null ? void 0 : _e.trim()) || DEFAULT_SETTINGS.aceStepEndpoint;
+    this.settings.aceStepEndpoint = ((_d = this.settings.aceStepEndpoint) == null ? void 0 : _d.trim()) || DEFAULT_SETTINGS.aceStepEndpoint;
     if (this.settings.aceStepVocalType !== "female" && this.settings.aceStepVocalType !== "male" && this.settings.aceStepVocalType !== "non_specific") {
       this.settings.aceStepVocalType = DEFAULT_SETTINGS.aceStepVocalType;
     }
-    this.settings.aceStepVocalStyle = ((_f = this.settings.aceStepVocalStyle) == null ? void 0 : _f.trim()) || DEFAULT_SETTINGS.aceStepVocalStyle;
+    this.settings.aceStepVocalStyle = ((_e = this.settings.aceStepVocalStyle) == null ? void 0 : _e.trim()) || DEFAULT_SETTINGS.aceStepVocalStyle;
     this.settings.aceStepDurationSeconds = Math.round(Math.max(60, Math.min(
       300,
       Number(this.settings.aceStepDurationSeconds) || DEFAULT_SETTINGS.aceStepDurationSeconds
@@ -10079,7 +10110,7 @@ var DeleometerSettingTab = class extends import_obsidian.PluginSettingTab {
     new import_obsidian.Setting(containerEl).setName("Estimated AI cost").setDesc(this.plugin.getAIProviderCostEstimateText());
     if (this.plugin.settings.aiProvider === "openai") {
       new import_obsidian.Setting(containerEl).setName("Cloud model").setDesc("Model used for cloud analysis, chat, goals, songs, and prompts.").addText((text) => text.setPlaceholder(DEFAULT_SETTINGS.openaiModel).setValue(this.plugin.settings.openaiModel).onChange(async (value) => {
-        this.plugin.settings.openaiModel = value.trim() || DEFAULT_SETTINGS.openaiModel;
+        this.plugin.settings.openaiModel = normalizeOpenAIModel(value);
         await this.plugin.saveSettings();
       }));
     }

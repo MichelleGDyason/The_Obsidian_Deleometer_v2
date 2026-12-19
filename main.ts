@@ -2578,7 +2578,7 @@ interface DeleometerSettings {
 const DEFAULT_SETTINGS: DeleometerSettings = {
   aiProvider: 'openai',
   openaiApiKey: '',
-  openaiModel: 'gpt-4o-mini',
+  openaiModel: 'gpt-6-luna',
   localEndpoint: 'http://localhost:11434',
   localModel: 'llama3.1',
   localModelToInstall: 'llama3.1',
@@ -2612,8 +2612,19 @@ const RECOMMENDED_LOCAL_MODELS: Record<string, string> = {
 const OLLAMA_DOWNLOAD_URL = 'https://ollama.com/download';
 const ACE_STEP_DOWNLOAD_URL = 'https://github.com/ACE-Music/ACE-Step-1.5';
 const OPENAI_CHAT_COMPLETIONS_URL = 'https://api.openai.com/v1/chat/completions';
-const GPT_4O_MINI_INPUT_USD_PER_1M = 0.15;
-const GPT_4O_MINI_OUTPUT_USD_PER_1M = 0.60;
+const GPT_6_LUNA_INPUT_USD_PER_1M = 0.10;
+const GPT_6_LUNA_OUTPUT_USD_PER_1M = 0.50;
+const RETIRED_OPENAI_MODELS = new Set([
+  'gpt-4o', 'gpt-4o-2024-05-13', 'gpt-4o-2024-08-06', 'gpt-4o-2024-11-20',
+  'gpt-4o-mini', 'gpt-4o-mini-2024-07-18',
+  'gpt-4.1', 'gpt-4.1-2025-04-14',
+  'gpt-4.1-mini', 'gpt-4.1-mini-2025-04-14'
+]);
+
+function normalizeOpenAIModel(value: string | undefined): string {
+  const model = value?.trim();
+  return !model || RETIRED_OPENAI_MODELS.has(model) ? DEFAULT_SETTINGS.openaiModel : model;
+}
 
 interface ChatContext {
   chatKind?: 'perspective' | 'group_synthesis';
@@ -2958,6 +2969,8 @@ export default class DeleometerPlugin extends Plugin {
     const apiKey = this.settings.openaiApiKey.trim();
     if (!apiKey) throw new Error(this.getAIProviderSetupNotice());
 
+    const model = normalizeOpenAIModel(this.settings.openaiModel);
+    const usesGPT6 = model.startsWith('gpt-6');
     const { data } = await this.fetchJson(
       OPENAI_CHAT_COMPLETIONS_URL,
       'openai',
@@ -2969,10 +2982,15 @@ export default class DeleometerPlugin extends Plugin {
           'Authorization': `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: this.settings.openaiModel || DEFAULT_SETTINGS.openaiModel,
+          model,
           response_format: request.response_format,
-          max_tokens: request.max_tokens,
-          temperature: request.temperature,
+          ...(usesGPT6 ? {
+            max_completion_tokens: request.max_tokens,
+            reasoning_effort: 'none'
+          } : {
+            max_tokens: request.max_tokens,
+            temperature: request.temperature
+          }),
           messages: request.messages
         })
       }
@@ -5014,10 +5032,19 @@ export default class DeleometerPlugin extends Plugin {
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean)
-      .filter((line) => !/^(?:verse|pre-chorus|chorus|refrain|bridge|outro|coda|final chorus)\b/i.test(line));
+      .filter((line) => !/^\[?(?:verse|pre-chorus|chorus|refrain|bridge|outro|coda|final chorus)\b/i.test(line));
     if (lines.length < 14) issues.push('it has too little developed lyric material');
 
-    const normalizedLines = lines.map((line) => line.toLowerCase().replace(/[^a-z0-9' ]+/g, '').replace(/\s+/g, ' ').trim());
+    // A repeated chorus is intentional. Check repetition in the developing verses instead.
+    let isChorus = false;
+    const developingLines = lyric.split(/\r?\n/).map((line) => line.trim()).filter((line) => {
+      if (/^\[?(?:verse|pre-chorus|chorus|refrain|bridge|outro|coda|final chorus)\b/i.test(line)) {
+        isChorus = /^\[?(?:chorus|refrain|final chorus)\b/i.test(line);
+        return false;
+      }
+      return !!line && !isChorus;
+    });
+    const normalizedLines = developingLines.map((line) => line.toLowerCase().replace(/[^a-z0-9' ]+/g, '').replace(/\s+/g, ' ').trim());
     const duplicateCount = normalizedLines.length - new Set(normalizedLines).size;
     if (duplicateCount > 3) issues.push('it repeats too many complete lines');
 
@@ -5033,8 +5060,8 @@ export default class DeleometerPlugin extends Plugin {
       issues.push('it is not grounded in enough distinctive language from the journal entry');
     }
 
-    if (!/(?:^|\n)\s*(?:chorus|refrain)\b/i.test(lyric)) issues.push('it has no identifiable chorus or refrain');
-    if (!/(?:^|\n)\s*verse\s*(?:1|one)?\b/i.test(lyric)) issues.push('it has no developed verse structure');
+    if (!/(?:^|\n)\s*\[?(?:chorus|refrain)\b/i.test(lyric)) issues.push('it has no identifiable chorus or refrain');
+    if (!/(?:^|\n)\s*\[?verse\s*(?:1|one)?\b/i.test(lyric)) issues.push('it has no developed verse structure');
     return issues;
   }
 
@@ -6327,16 +6354,16 @@ export default class DeleometerPlugin extends Plugin {
     const upperInputTokens = Math.round(estimatedInputTokens * 1.6);
     const lowerOutputTokens = Math.round(estimatedOutputTokens * 0.7);
     const upperOutputTokens = Math.round(estimatedOutputTokens * 1.6);
-    const lowerOpenAICost = (lowerInputTokens / 1_000_000 * GPT_4O_MINI_INPUT_USD_PER_1M)
-      + (lowerOutputTokens / 1_000_000 * GPT_4O_MINI_OUTPUT_USD_PER_1M);
-    const upperOpenAICost = (upperInputTokens / 1_000_000 * GPT_4O_MINI_INPUT_USD_PER_1M)
-      + (upperOutputTokens / 1_000_000 * GPT_4O_MINI_OUTPUT_USD_PER_1M);
+    const lowerOpenAICost = (lowerInputTokens / 1_000_000 * GPT_6_LUNA_INPUT_USD_PER_1M)
+      + (lowerOutputTokens / 1_000_000 * GPT_6_LUNA_OUTPUT_USD_PER_1M);
+    const upperOpenAICost = (upperInputTokens / 1_000_000 * GPT_6_LUNA_INPUT_USD_PER_1M)
+      + (upperOutputTokens / 1_000_000 * GPT_6_LUNA_OUTPUT_USD_PER_1M);
 
     if (this.settings.aiProvider === 'ollama') {
       return `Local Ollama estimate for ${selectedPerspectiveCount} selected lenses across ${selectedGroupCount} groups: $0 OpenAI/API cost. Cost is local instead: model download size, disk space, battery/CPU/GPU use, and slower analysis depending on your computer and chosen model.`;
     }
 
-    return `OpenAI estimate for ${selectedPerspectiveCount} selected lenses across ${selectedGroupCount} groups: roughly ${this.formatUsdRange(lowerOpenAICost, upperOpenAICost)} per full analysis on gpt-4o-mini pricing ($${GPT_4O_MINI_INPUT_USD_PER_1M}/1M input tokens, $${GPT_4O_MINI_OUTPUT_USD_PER_1M}/1M output tokens). Actual cost varies with journal length, retries, generated goals/songs, and model pricing.`;
+    return `OpenAI estimate for ${selectedPerspectiveCount} selected lenses across ${selectedGroupCount} groups: roughly ${this.formatUsdRange(lowerOpenAICost, upperOpenAICost)} per full analysis on gpt-6-luna pricing ($${GPT_6_LUNA_INPUT_USD_PER_1M}/1M input tokens, $${GPT_6_LUNA_OUTPUT_USD_PER_1M}/1M output tokens). Actual cost varies with journal length, retries, generated goals/songs, and model pricing.`;
   }
 
   getConfiguredAceStepEndpoint(): string {
@@ -8738,7 +8765,7 @@ ${event.kind === 'goal_due'
     if (this.settings.aiProvider !== 'openai' && this.settings.aiProvider !== 'ollama') {
       this.settings.aiProvider = DEFAULT_SETTINGS.aiProvider;
     }
-    this.settings.openaiModel = this.settings.openaiModel?.trim() || DEFAULT_SETTINGS.openaiModel;
+    this.settings.openaiModel = normalizeOpenAIModel(this.settings.openaiModel);
     this.settings.localEndpoint = this.settings.localEndpoint?.trim() || DEFAULT_SETTINGS.localEndpoint;
     this.settings.localModel = this.settings.localModel?.trim() || DEFAULT_SETTINGS.localModel;
     this.settings.localModelToInstall = this.settings.localModelToInstall?.trim() || DEFAULT_SETTINGS.localModelToInstall;
@@ -11160,7 +11187,7 @@ class DeleometerSettingTab extends PluginSettingTab {
           .setPlaceholder(DEFAULT_SETTINGS.openaiModel)
           .setValue(this.plugin.settings.openaiModel)
           .onChange(async (value) => {
-            this.plugin.settings.openaiModel = value.trim() || DEFAULT_SETTINGS.openaiModel;
+            this.plugin.settings.openaiModel = normalizeOpenAIModel(value);
             await this.plugin.saveSettings();
           }));
     }

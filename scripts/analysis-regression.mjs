@@ -61,6 +61,35 @@ const pluginModule = require('../main.js');
 const DeleometerPlugin = pluginModule.default || pluginModule;
 const plugin = Object.create(DeleometerPlugin.prototype);
 
+const modelMigration = Object.create(DeleometerPlugin.prototype);
+for (const savedModel of [undefined, 'gpt-4o', 'gpt-4o-mini', 'gpt-4o-mini-2024-07-18', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4.1-mini-2025-04-14', 'gpt-6.1-terra']) {
+  modelMigration.loadData = async () => ({ openaiModel: savedModel, aiProvider: 'ollama', localModel: 'custom-local' });
+  await modelMigration.loadSettings();
+  assert.equal(modelMigration.settings.openaiModel, savedModel === 'gpt-6.1-terra' ? savedModel : 'gpt-6-luna');
+  assert.equal(modelMigration.settings.aiProvider, 'ollama');
+  assert.equal(modelMigration.settings.localModel, 'custom-local');
+}
+modelMigration.settings.openaiApiKey = 'test-key';
+modelMigration.settings.openaiModel = 'gpt-4o-mini';
+let cloudRequest;
+modelMigration.fetchJson = async (_url, _provider, _fallback, init) => {
+  cloudRequest = JSON.parse(init.body);
+  return { data: { choices: [{ message: { content: '{"analysis":"Test"}' } }] } };
+};
+assert.equal(await modelMigration.callOpenAIChatCompletion({
+  messages: [{ role: 'user', content: 'Return JSON.' }],
+  max_tokens: 2500,
+  response_format: { type: 'json_object' },
+  temperature: 1
+}), '{"analysis":"Test"}');
+assert.deepEqual(cloudRequest, {
+  model: 'gpt-6-luna',
+  response_format: { type: 'json_object' },
+  max_completion_tokens: 2500,
+  reasoning_effort: 'none',
+  messages: [{ role: 'user', content: 'Return JSON.' }]
+});
+
 plugin.settings = {
   selectedPerspectives: [
     'lacanian_perspective',
